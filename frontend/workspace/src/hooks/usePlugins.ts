@@ -1,37 +1,38 @@
-/**
- * usePlugins — wires /api/v1/plugins/* (plugin registry)
- */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
-export type Plugin = {
+interface Plugin {
   id: string;
   slug: string;
   name: string;
-  description: string;
   version: string;
   author: string;
-  category: "integration" | "tool" | "model_adapter" | "compliance" | "monitoring";
+  category: string;
+  description: string;
   installed: boolean;
   enabled: boolean;
-  config_schema: Record<string, unknown> | null;
+  config_schema: Record<string, unknown>;
   config_values: Record<string, unknown>;
-  installed_at: string | null;
-  updated_at: string;
-  marketplace_url: string | null;
-};
+  marketplace_url?: string;
+}
 
 export function usePlugins() {
-  return useQuery({
+  return useQuery<Plugin[]>({
     queryKey: ["plugins"],
-    queryFn: async () => (await api.get<Plugin[]>("/plugins")).data,
+    queryFn: async () => {
+      const { data } = await api.get("/plugins");
+      return Array.isArray(data) ? data : data?.plugins || [];
+    },
   });
 }
 
 export function useInstallPlugin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (slug: string) => api.post<Plugin>(`/plugins/${slug}/install`, {}),
+    mutationFn: async (slug: string) => {
+      const { data } = await api.post(`/plugins/${slug}/install`);
+      return data;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["plugins"] }),
   });
 }
@@ -39,7 +40,10 @@ export function useInstallPlugin() {
 export function useUninstallPlugin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (slug: string) => api.delete(`/plugins/${slug}`),
+    mutationFn: async (slug: string) => {
+      const { data } = await api.delete(`/plugins/${slug}`);
+      return data;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["plugins"] }),
   });
 }
@@ -47,8 +51,10 @@ export function useUninstallPlugin() {
 export function useTogglePlugin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, enabled }: { slug: string; enabled: boolean }) =>
-      api.patch(`/plugins/${slug}`, { enabled }),
+    mutationFn: async ({ slug, enabled }: { slug: string; enabled: boolean }) => {
+      const { data } = await api.patch(`/plugins/${slug}`, { enabled });
+      return data;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["plugins"] }),
   });
 }
@@ -56,8 +62,10 @@ export function useTogglePlugin() {
 export function useUpdatePluginConfig() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, config }: { slug: string; config: Record<string, unknown> }) =>
-      api.patch(`/plugins/${slug}/config`, config),
+    mutationFn: async ({ slug, config }: { slug: string; config: Record<string, string> }) => {
+      const { data } = await api.patch(`/plugins/${slug}`, { config });
+      return data;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["plugins"] }),
   });
 }

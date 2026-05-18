@@ -91,35 +91,6 @@ interface PipelineRun {
   created_at: string;
 }
 
-interface PipelineEndpointDeployment {
-  id: string;
-  name?: string | null;
-  slug?: string | null;
-  region: string;
-  service_type: string;
-  model_slug?: string | null;
-  provider?: string | null;
-  version?: string | null;
-}
-
-interface DeploymentTestResult {
-  status: string;
-  response_text: string;
-  latency_ms: number;
-  provider: string;
-  model: string;
-  audit_created: boolean;
-  usage_recorded: boolean;
-  cost_usd: string;
-}
-
-interface PipelineDeployDraft {
-  endpointName: string;
-  region: string;
-  strategy: "direct" | "blue_green" | "canary";
-  trafficPercent: number;
-}
-
 interface CreatePipelinePayload {
   name: string;
   description?: string;
@@ -271,10 +242,6 @@ export function PipelinesPage() {
   const [paletteCollapsed, setPaletteCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
-  const [testPanelOpen, setTestPanelOpen] = useState(false);
-  const [testPrompt, setTestPrompt] = useState("Reply with exactly: OK");
-  const [deployDraft, setDeployDraft] = useState<PipelineDeployDraft | null>(null);
-  const [deployedEndpoint, setDeployedEndpoint] = useState<PipelineEndpointDeployment | null>(null);
 
   const pipelines = useQuery({ queryKey: ["pipelines"], queryFn: fetchPipelines, refetchInterval: 30_000 });
   const runs = useQuery({ queryKey: ["pipelines-runs"], queryFn: fetchRecentRuns, refetchInterval: 15_000 });
@@ -310,7 +277,7 @@ export function PipelinesPage() {
   const executeMut = useMutation({
     mutationFn: async (id: string) => {
       setCreating(id);
-      const r = await api.post<PipelineRun>(`/pipelines/${id}/execute`, { inputs: { prompt: testPrompt } });
+      const r = await api.post<PipelineRun>(`/pipelines/${id}/execute`, { inputs: {} });
       return r.data;
     },
     onSettled: () => {
@@ -319,38 +286,31 @@ export function PipelinesPage() {
     },
     onSuccess: (run) => {
       setActionError(null);
-      setTestPanelOpen(true);
       setSelectedRunId(run.id);
     },
-    onError: (error) => {
-      setActionError(error);
-      setTestPanelOpen(true);
-    },
+    onError: (error) => setActionError(error),
   });
 
   const deployMut = useMutation({
-    mutationFn: async ({ pipeline, graph, draft }: { pipeline: PipelineSummary; graph?: PipelineGraph; draft: PipelineDeployDraft }) => {
+    mutationFn: async ({ pipeline, graph }: { pipeline: PipelineSummary; graph?: PipelineGraph }) => {
       setDeploying(true);
       const modelNode = graph?.nodes.find((node) => node.type === "model" && node.model);
       const modelSlug = modelNode?.model ?? "qwen2.5:3b";
       const provider = modelSlug.includes("llama-3") ? "groq" : "ollama";
-      const r = await api.post<PipelineEndpointDeployment>("/deployments", {
-        name: draft.endpointName,
-        region: draft.region,
+      const r = await api.post("/deployments", {
+        name: `${pipeline.slug}-endpoint`,
+        region: "hetzner-fsn1",
         service_type: "pipeline",
         model_slug: modelSlug,
         provider,
         version: `pipeline-v${pipeline.current_version}`,
-        strategy: draft.strategy,
-        traffic_percent: draft.trafficPercent,
+        strategy: "direct",
+        traffic_percent: 100,
       });
       return r.data;
     },
-    onSuccess: (endpoint) => {
+    onSuccess: () => {
       setActionError(null);
-      setDeployDraft(null);
-      setTestPanelOpen(false);
-      setDeployedEndpoint(endpoint);
       qc.invalidateQueries({ queryKey: ["deployments"] });
     },
     onError: (error) => setActionError(error),
@@ -442,13 +402,8 @@ export function PipelinesPage() {
                 },
               })
             }
-            onExecute={() => {
-              if (!selectedPipeline) return;
-              executeMut.reset();
-              setTestPanelOpen(true);
-              executeMut.mutate(selectedPipeline.id);
-            }}
-            onDeploy={() => selectedPipeline && setDeployDraft(defaultDeployDraft(selectedPipeline))}
+            onExecute={() => selectedPipeline && executeMut.mutate(selectedPipeline.id)}
+            onDeploy={() => selectedPipeline && deployMut.mutate({ pipeline: selectedPipeline, graph })}
           />
           <NodePalette
             search={nodeSearch}
@@ -480,46 +435,6 @@ export function PipelinesPage() {
           pricingTier={user?.plan}
           onSelectRun={setSelectedRunId}
         />
-
-        {testPanelOpen && (
-          <PipelineTestResultPanel
-            run={executeMut.data}
-            pending={executeMut.isPending}
-            error={executeMut.error}
-            pipeline={selectedPipeline}
-            pricingTier={user?.plan}
-            deploying={deploying || deployMut.isPending}
-            prompt={testPrompt}
-            onPromptChange={setTestPrompt}
-            onClose={() => setTestPanelOpen(false)}
-            onDeploy={() => selectedPipeline && setDeployDraft(defaultDeployDraft(selectedPipeline))}
-            onRunTest={() => selectedPipeline && executeMut.mutate(selectedPipeline.id)}
-            onRunAgain={() => selectedPipeline && executeMut.mutate(selectedPipeline.id)}
-            onViewTrace={() => {
-              if (executeMut.data?.id) setSelectedRunId(executeMut.data.id);
-              document.getElementById("pipeline-run-ledger")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-          />
-        )}
-
-        {deployDraft && selectedPipeline && (
-          <PipelineDeployModal
-            draft={deployDraft}
-            pipeline={selectedPipeline}
-            pending={deployMut.isPending}
-            error={deployMut.error}
-            onChange={setDeployDraft}
-            onClose={() => setDeployDraft(null)}
-            onCreate={() => deployMut.mutate({ pipeline: selectedPipeline, graph, draft: deployDraft })}
-          />
-        )}
-
-        {deployedEndpoint && (
-          <EndpointCreatedPanel
-            endpoint={deployedEndpoint}
-            onClose={() => setDeployedEndpoint(null)}
-          />
-        )}
       </section>
 
       {showNew && (
@@ -1199,370 +1114,6 @@ function PipelinesTable({
   );
 }
 
-function PipelineTestResultPanel({
-  run,
-  pending,
-  error,
-  pipeline,
-  pricingTier,
-  deploying,
-  prompt,
-  onPromptChange,
-  onClose,
-  onDeploy,
-  onRunTest,
-  onRunAgain,
-  onViewTrace,
-}: {
-  run?: PipelineRun;
-  pending: boolean;
-  error: unknown;
-  pipeline: PipelineSummary | null;
-  pricingTier?: string;
-  deploying: boolean;
-  prompt: string;
-  onPromptChange: (value: string) => void;
-  onClose: () => void;
-  onDeploy: () => void;
-  onRunTest: () => void;
-  onRunAgain: () => void;
-  onViewTrace: () => void;
-}) {
-  const steps = run?.step_trace ?? [];
-  const succeeded = run?.status === "succeeded";
-  const failed = Boolean(error) || run?.status === "failed" || run?.status === "blocked_policy";
-  const passedStepCount = succeeded
-    ? Math.max(steps.filter((step) => isStepPassing(step.status)).length, steps.length || 3)
-    : steps.filter((step) => isStepPassing(step.status)).length;
-  const eventPrice = governedRunPrice(pricingTier);
-  const outputPreview = pipelineOutputPreview(run);
-  const syntheticSteps = pending
-    ? [
-        { label: "Input", state: "passed" },
-        { label: "Policy gate", state: "running" },
-        { label: "LLM step", state: "queued" },
-      ]
-    : [
-        { label: "Input", state: steps[0]?.status ?? (succeeded ? "succeeded" : "pending") },
-        { label: "Policy gate", state: policyResult(run) },
-        { label: "LLM step", state: steps.find((step) => step.type === "model")?.status ?? (succeeded ? "succeeded" : "pending") },
-      ];
-
-  return (
-    <aside className="fixed right-4 top-24 z-40 w-[min(460px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-brass/25 bg-ink/95 shadow-2xl shadow-black/50 backdrop-blur-xl">
-      <header className="flex items-start justify-between gap-3 border-b border-rule/80 bg-brass/[0.06] px-4 py-3">
-        <div>
-          <div className="text-eyebrow">Immediate test result</div>
-          <h3 className="font-display mt-1 text-base font-semibold text-bone">
-            {pending ? "Running pipeline test..." : succeeded ? "Pipeline test succeeded" : failed ? "Pipeline test needs attention" : "Pipeline test result"}
-          </h3>
-          <p className="mt-1 text-[12px] text-muted">{pipeline?.name ?? "Selected pipeline"} / v{run?.version ?? pipeline?.current_version ?? 1}</p>
-        </div>
-        <button className="text-muted transition hover:text-bone" onClick={onClose} aria-label="Close pipeline test result">
-          <X className="h-4 w-4" />
-        </button>
-      </header>
-
-      <div className="space-y-3 p-4">
-        <div className="rounded-lg border border-rule/70 bg-ink-2/70 p-3">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <div className="text-eyebrow">Test pipeline</div>
-            <Badge tone="primary">{eventPrice.label}</Badge>
-          </div>
-          <textarea
-            className="v-input min-h-[78px] resize-y leading-relaxed"
-            value={prompt}
-            onChange={(event) => onPromptChange(event.target.value)}
-            placeholder="Reply with exactly: OK"
-          />
-          {!run && !pending && !error && (
-            <button className="v-btn-primary mt-3 h-8 px-3 text-xs" disabled={!pipeline || !prompt.trim()} onClick={onRunTest}>
-              <Play className="h-3.5 w-3.5" /> Run test
-            </button>
-          )}
-        </div>
-
-        <div className="grid gap-2">
-          {syntheticSteps.map((step, index) => (
-            <div key={`${step.label}-${index}`} className="grid grid-cols-[28px_1fr_auto] items-center gap-3 rounded-md border border-rule/70 bg-ink-2/70 px-3 py-2">
-              <span className={cn("flex h-7 w-7 items-center justify-center rounded-md border", stepStateTone(step.state))}>
-                {index + 1}
-              </span>
-              <span className="text-sm text-bone">{step.label}</span>
-              <Badge tone={step.state === "succeeded" || step.state === "passed" ? "ok" : step.state === "running" ? "primary" : step.state === "failed" || step.state === "blocked_policy" ? "warn" : "muted"}>
-                {step.state}
-              </Badge>
-            </div>
-          ))}
-        </div>
-
-        {pending && (
-          <div className="rounded-md border border-electric/25 bg-electric/5 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-electric">
-            Input - policy gate - LLM step
-          </div>
-        )}
-
-        {failed && (
-          <div className="rounded-md border border-crimson/30 bg-crimson/5 p-3 text-[12px] text-crimson">
-            {pipelineTestError(error, run)}
-          </div>
-        )}
-
-        {run && (
-          <>
-            <div className="rounded-lg border border-rule/70 bg-black/20 p-3">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div className="text-eyebrow">Response / output preview</div>
-                <Badge tone={succeeded ? "ok" : failed ? "warn" : "primary"}>{run.status}</Badge>
-              </div>
-              <pre className="max-h-[150px] whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-bone">
-                {outputPreview}
-              </pre>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <RunMetric label="steps" value={`${passedStepCount} / ${Math.max(steps.length, 3)}`} />
-              <RunMetric label="trace" value={formatMs(runTraceLatency(run))} />
-              <RunMetric label="policy" value={policyResult(run)} />
-              <RunMetric label="audit" value={succeeded ? "created" : failed ? "needs review" : "pending"} />
-              <RunMetric label="reserve impact" value={eventPrice.value} />
-              <RunMetric label="version" value={`v${run.version}`} />
-            </div>
-          </>
-        )}
-
-        <div className="flex flex-wrap gap-2 border-t border-rule/80 pt-3">
-          <button className="v-btn-primary h-8 px-3 text-xs" disabled={!run || !succeeded || deploying} onClick={onDeploy}>
-            <RocketIcon /> {deploying ? "Deploying..." : "Deploy as endpoint"}
-          </button>
-          <button className="v-btn-ghost h-8 px-3 text-xs" disabled={!run} onClick={onViewTrace}>
-            <Activity className="h-3.5 w-3.5" /> View trace
-          </button>
-          <button className="v-btn-ghost h-8 px-3 text-xs" disabled={pending || !pipeline} onClick={onRunAgain}>
-            <Play className="h-3.5 w-3.5" /> Run again
-          </button>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
-function isStepPassing(status?: string) {
-  return /^(ok|pass|passed|success|succeeded)$/i.test(status ?? "");
-}
-
-function PipelineDeployModal({
-  draft,
-  pipeline,
-  pending,
-  error,
-  onChange,
-  onClose,
-  onCreate,
-}: {
-  draft: PipelineDeployDraft;
-  pipeline: PipelineSummary;
-  pending: boolean;
-  error: unknown;
-  onChange: (draft: PipelineDeployDraft) => void;
-  onClose: () => void;
-  onCreate: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm">
-      <div className="frame w-full max-w-xl overflow-hidden">
-        <header className="flex items-start justify-between gap-3 border-b border-rule/80 bg-brass/[0.055] px-5 py-4">
-          <div>
-            <div className="text-eyebrow">Deploy tested pipeline</div>
-            <h3 className="font-display mt-1 text-lg font-semibold text-bone">Deploy pipeline as endpoint</h3>
-            <p className="mt-1 text-[12px] text-muted">
-              Create a governed API endpoint from {pipeline.name}. Verification stays on this page after creation.
-            </p>
-          </div>
-          <button className="text-muted hover:text-bone" onClick={onClose} aria-label="Close deployment dialog">
-            <X className="h-4 w-4" />
-          </button>
-        </header>
-        <div className="space-y-4 p-5">
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="block md:col-span-2">
-              <div className="v-label">Endpoint name</div>
-              <input
-                className="v-input"
-                value={draft.endpointName}
-                onChange={(event) => onChange({ ...draft, endpointName: event.target.value })}
-                placeholder="finance-summary"
-                autoFocus
-              />
-            </label>
-            <label className="block">
-              <div className="v-label">Region</div>
-              <select className="v-input" value={draft.region} onChange={(event) => onChange({ ...draft, region: event.target.value })}>
-                <option value="hetzner-fsn1">hetzner-fsn1</option>
-                <option value="hetzner-nbg1">hetzner-nbg1</option>
-                <option value="groq-fallback">groq-fallback</option>
-              </select>
-            </label>
-            <label className="block">
-              <div className="v-label">Strategy</div>
-              <select
-                className="v-input"
-                value={draft.strategy}
-                onChange={(event) => onChange({ ...draft, strategy: event.target.value as PipelineDeployDraft["strategy"] })}
-              >
-                <option value="direct">direct</option>
-                <option value="blue_green">blue_green</option>
-                <option value="canary">canary</option>
-              </select>
-            </label>
-            <label className="block md:col-span-2">
-              <div className="v-label">Initial traffic</div>
-              <input
-                className="v-input"
-                type="number"
-                min={1}
-                max={100}
-                value={draft.trafficPercent}
-                onChange={(event) => onChange({ ...draft, trafficPercent: Number(event.target.value) })}
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <RunMetric label="version" value={`v${pipeline.current_version}`} />
-            <RunMetric label="auth" value="Bearer required" />
-            <RunMetric label="flow" value="test -> deploy -> verify" />
-            <RunMetric label="traffic" value={`${Math.min(100, Math.max(1, draft.trafficPercent || 1))}%`} />
-          </div>
-
-          {Boolean(error) && <div className="rounded-md border border-crimson/30 bg-crimson/5 p-3 text-[12px] text-crimson">{actionUnavailableMessage(error, "Endpoint deployment")}</div>}
-
-          <div className="flex justify-end gap-2 border-t border-rule/80 pt-4">
-            <button className="v-btn-ghost" disabled={pending} onClick={onClose}>
-              Cancel
-            </button>
-            <button className="v-btn-primary" disabled={pending || !draft.endpointName.trim()} onClick={onCreate}>
-              <RocketIcon /> {pending ? "Creating endpoint..." : "Create endpoint"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EndpointCreatedPanel({ endpoint, onClose }: { endpoint: PipelineEndpointDeployment; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const [prompt, setPrompt] = useState("Reply with exactly: OK");
-  const [copied, setCopied] = useState(false);
-  const endpointUrl = pipelineEndpointUrl(endpoint);
-
-  const endpointTestMut = useMutation({
-    mutationFn: async () => {
-      const response = await api.post<DeploymentTestResult>(`/deployments/${endpoint.id}/test`, {
-        prompt,
-        max_tokens: 20,
-        timeout_ms: 120_000,
-      });
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["deployments"] });
-      queryClient.invalidateQueries({ queryKey: ["operator-overview"] });
-    },
-  });
-
-  const result = endpointTestMut.data;
-
-  return (
-    <aside className="fixed right-4 top-24 z-50 w-[min(500px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-moss/25 bg-ink/95 shadow-2xl shadow-black/50 backdrop-blur-xl">
-      <header className="flex items-start justify-between gap-3 border-b border-rule/80 bg-moss/[0.055] px-4 py-3">
-        <div>
-          <div className="text-eyebrow">Endpoint created</div>
-          <h3 className="font-display mt-1 text-base font-semibold text-bone">{endpoint.name ?? endpoint.slug ?? "Governed endpoint"}</h3>
-          <p className="mt-1 break-all font-mono text-[11px] text-moss">{endpointUrl}</p>
-        </div>
-        <button className="text-muted transition hover:text-bone" onClick={onClose} aria-label="Close endpoint created panel">
-          <X className="h-4 w-4" />
-        </button>
-      </header>
-
-      <div className="space-y-3 p-4">
-        <div className="grid grid-cols-2 gap-2">
-          <RunMetric label="region" value={endpoint.region} />
-          <RunMetric label="auth" value="Bearer required" />
-          <RunMetric label="model" value={endpoint.model_slug ?? endpoint.provider ?? "pipeline"} />
-          <RunMetric label="version" value={endpoint.version ?? "current"} />
-        </div>
-
-        <div className="rounded-lg border border-rule/70 bg-ink-2/70 p-3">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <div className="text-eyebrow">Run endpoint test</div>
-            <Badge tone={result?.status === "ok" ? "ok" : endpointTestMut.isPending ? "primary" : "muted"} dot>
-              {result?.status === "ok" ? "passed" : endpointTestMut.isPending ? "running" : "not tested"}
-            </Badge>
-          </div>
-          <textarea
-            className="v-input min-h-[74px] resize-y leading-relaxed"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Reply with exactly: OK"
-          />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button className="v-btn-primary h-8 px-3 text-xs" disabled={endpointTestMut.isPending || !prompt.trim()} onClick={() => endpointTestMut.mutate()}>
-              {endpointTestMut.isPending ? <Activity className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-              {endpointTestMut.isPending ? "Running endpoint..." : "Run endpoint"}
-            </button>
-            <button
-              className="v-btn-ghost h-8 px-3 text-xs"
-              onClick={() => {
-                void navigator.clipboard?.writeText(endpointUrl);
-                setCopied(true);
-              }}
-            >
-              <Link2 className="h-3.5 w-3.5" /> {copied ? "Copied" : "Copy endpoint"}
-            </button>
-          </div>
-        </div>
-
-        {endpointTestMut.isError && (
-          <div className="rounded-md border border-crimson/30 bg-crimson/5 p-3 text-[12px] text-crimson">
-            {actionUnavailableMessage(endpointTestMut.error, "Endpoint test")}
-          </div>
-        )}
-
-        {result && (
-          <div className="rounded-lg border border-moss/25 bg-moss/[0.045] p-3">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <div className="text-eyebrow">Endpoint test passed</div>
-              <Badge tone="ok">status 200</Badge>
-            </div>
-            <pre className="max-h-[130px] whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-bone">{result.response_text || "OK"}</pre>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <RunMetric label="latency" value={formatMs(result.latency_ms)} />
-              <RunMetric label="provider" value={result.provider} />
-              <RunMetric label="audit" value={result.audit_created ? "created" : "not returned"} />
-              <RunMetric label="usage" value={result.usage_recorded ? "recorded" : "not returned"} />
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-3 gap-2 border-t border-rule/80 pt-3">
-          <a className="v-btn-ghost h-8 justify-center px-2 text-xs" href="/deployments">
-            Deployments
-          </a>
-          <a className="v-btn-ghost h-8 justify-center px-2 text-xs" href="/monitoring">
-            View logs
-          </a>
-          <a className="v-btn-ghost h-8 justify-center px-2 text-xs" href="/compliance">
-            View evidence
-          </a>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
 function RecentRunsPanel({
   runs,
   loading,
@@ -1577,7 +1128,7 @@ function RecentRunsPanel({
   onSelectRun: (id: string | null) => void;
 }) {
   return (
-    <section id="pipeline-run-ledger" className="frame mt-4 overflow-hidden">
+    <section className="frame mt-4 overflow-hidden">
       <header className="flex items-center justify-between border-b border-rule/80 px-5 py-3">
         <div>
           <div className="text-eyebrow">Pipeline run ledger</div>
@@ -1698,7 +1249,7 @@ function RunTraceDetail({ run, pricingTier }: { run: PipelineRun; pricingTier?: 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <RunMetric label="steps" value={String(steps.length)} />
             <RunMetric label="trace" value={formatMs(runTraceLatency(run))} />
-            <RunMetric label="pipeline test" value={eventPrice.value} />
+            <RunMetric label="run price" value={eventPrice.value} />
             <RunMetric label="version" value={`v${run.version}`} />
           </div>
           <div className="mt-3 rounded-md border border-electric/20 bg-electric/5 px-3 py-2 text-[11px] leading-5 text-bone-2">
@@ -1718,36 +1269,6 @@ function RunMetric({ label, value }: { label: string; value: string }) {
       <div className="mt-1 text-sm font-semibold text-bone">{value}</div>
     </div>
   );
-}
-
-function pipelineOutputPreview(run?: PipelineRun): string {
-  if (!run) return "Waiting for pipeline output.";
-  if (typeof run.outputs?.response === "string") return run.outputs.response;
-  if (typeof run.outputs?.summary === "string") return run.outputs.summary;
-  if (typeof run.outputs?.output === "string") return run.outputs.output;
-  if (run.error_message) return run.error_message;
-  if (run.outputs) return JSON.stringify(run.outputs, null, 2);
-  return `${run.step_trace?.length ?? 0} step trace returned.`;
-}
-
-function policyResult(run?: PipelineRun): string {
-  if (!run) return "pending";
-  if (run.status === "blocked_policy") return "blocked_policy";
-  const gate = run.step_trace?.find((step) => step.type === "gate" || /policy/i.test(step.node_id));
-  return gate?.status ?? (run.status === "succeeded" ? "passed" : run.status);
-}
-
-function pipelineTestError(error: unknown, run?: PipelineRun): string {
-  if (run?.status === "blocked_policy") return run.error_message ?? "Policy blocked this pipeline test.";
-  if (run?.error_message) return run.error_message;
-  return actionUnavailableMessage(error, "Pipeline test");
-}
-
-function stepStateTone(state: string): string {
-  if (state === "succeeded" || state === "passed") return "border-moss/35 bg-moss/10 text-moss";
-  if (state === "running") return "border-brass/40 bg-brass/10 text-brass-2";
-  if (state === "failed" || state === "blocked_policy") return "border-crimson/35 bg-crimson/10 text-crimson";
-  return "border-rule bg-white/[0.03] text-muted";
 }
 
 function CreatePipelineModal({
@@ -2371,27 +1892,12 @@ function runCost(run: PipelineRun): number {
   return (run.step_trace ?? []).reduce((sum, step) => sum + Number(step.cost_usd ?? 0), 0);
 }
 
-function defaultDeployDraft(pipeline: PipelineSummary): PipelineDeployDraft {
-  return {
-    endpointName: `${pipeline.slug}-endpoint`,
-    region: "hetzner-fsn1",
-    strategy: "direct",
-    trafficPercent: 100,
-  };
-}
-
-function pipelineEndpointUrl(endpoint: PipelineEndpointDeployment): string {
-  const serviceType = endpoint.service_type || "pipeline";
-  const slug = endpoint.slug || endpoint.name || endpoint.id;
-  return `https://api.veklom.com/v1/${serviceType}/${slug}`;
-}
-
 function governedRunPrice(pricingTier?: string): { label: string; value: string } {
   const tier = (pricingTier ?? "founding").toLowerCase();
-  if (tier.includes("standard")) return { label: "Pipeline test $0.40", value: "$0.40" };
-  if (tier.includes("regulated") || tier.includes("enterprise")) return { label: "Pipeline test private", value: "private" };
-  if (tier.includes("free")) return { label: "Activation required", value: "activation required" };
-  return { label: "Pipeline test $0.25", value: "$0.25" };
+  if (tier.includes("standard")) return { label: "Governed run $0.40", value: "$0.40" };
+  if (tier.includes("regulated") || tier.includes("enterprise")) return { label: "Governed run private", value: "private" };
+  if (tier.includes("free")) return { label: "Evaluation run included", value: "included" };
+  return { label: "Governed run $0.25", value: "$0.25" };
 }
 
 function formatMs(value: number): string {

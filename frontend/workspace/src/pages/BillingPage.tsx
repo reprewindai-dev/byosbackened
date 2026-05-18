@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn, fmtCents, fmtNumber, formatApiDate, relativeTime } from "@/lib/cn";
-import { LiveErrorBox, ProofStrip } from "@/components/workspace/FlowPrimitives";
 
 interface WalletBalance {
   workspace_id: string;
@@ -37,7 +36,6 @@ interface TxnRow {
   endpoint_method: string | null;
   request_id: string | null;
   description: string | null;
-  metadata?: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -60,35 +58,16 @@ interface TopupOptions {
   options: TopupOption[];
 }
 
-interface PlanDefinition {
-  name: string;
-  tier: string;
-  activation_cents: number | null;
-  minimum_reserve_cents: number | null;
-  self_serve_checkout: boolean;
-  free_evaluation_limits?: { governed_playground_runs?: number; compare_runs?: number; policy_tests?: number };
-  features?: Record<string, unknown>;
-  event_pricing?: Record<string, number | string | null>;
-  pricing?: Record<string, number | string | null>;
-}
-
-interface PlansResponse {
-  plans: PlanDefinition[];
-}
-
-interface CurrentSubscription {
-  plan: string;
-  status: string;
-}
-
 const FREE_EVALUATION_RUNS = 15;
 
+const PRICING_ROWS = [
+  { tier: "Free Evaluation", activation: "$0", reserve: "$0", runs: "15 governed runs", evidence: "Locked" },
+  { tier: "Founding", activation: "$395 one-time", reserve: "$150 min", runs: "$0.25 / run", evidence: "$99" },
+  { tier: "Standard", activation: "$795 one-time", reserve: "$300 min", runs: "$0.40 / run", evidence: "$149" },
+  { tier: "Regulated", activation: "From $2,500", reserve: "$2,500 min", runs: "Contact", evidence: "$199" },
+];
+
 const EVENT_PRICES = [
-  ["UACP plan compile", "$1.50 Founding / $2.00 Standard"],
-  ["UACP run execution", "$3 Founding / $4 Standard"],
-  ["UACP artifact generation", "$5 Founding / $7 Standard / $10 Regulated"],
-  ["Pipeline test", "$0.25 Founding / $0.40 Standard"],
-  ["Endpoint/deployment verification", "$0.50 Founding / $0.80 Standard"],
   ["Compare run", "$0.75 Founding / $1.20 Standard"],
   ["BYOK governance calls", "$6 Founding / $8 Standard per 1K"],
   ["Managed governance calls", "$12 Founding / $16 Standard per 1K"],
@@ -105,20 +84,12 @@ async function fetchTopupOptions() {
   return (await api.get<TopupOptions>("/wallet/topup/options")).data;
 }
 
-async function fetchPlans() {
-  return (await api.get<PlansResponse>("/subscriptions/plans")).data;
-}
-
-async function fetchCurrentSubscription() {
-  return (await api.get<CurrentSubscription>("/subscriptions/current")).data;
-}
-
 async function createTopup(pack: string) {
   const origin = window.location.origin;
   const resp = await api.post<{ checkout_url: string; session_id: string }>("/wallet/topup/checkout", {
     pack_name: pack,
-    success_url: `${origin}/billing?topup=success`,
-    cancel_url: `${origin}/billing?topup=cancel`,
+    success_url: `${origin}/workspace-app#/billing?topup=success`,
+    cancel_url: `${origin}/workspace-app#/billing?topup=cancel`,
   });
   return resp.data;
 }
@@ -138,8 +109,6 @@ export function BillingPage() {
   const balance = useQuery({ queryKey: ["wallet-balance"], queryFn: fetchBalance, refetchInterval: 30_000 });
   const txns = useQuery({ queryKey: ["wallet-txns"], queryFn: fetchTransactions });
   const packs = useQuery({ queryKey: ["wallet-topup-options"], queryFn: fetchTopupOptions });
-  const plans = useQuery({ queryKey: ["subscription-plans"], queryFn: fetchPlans, staleTime: 5 * 60_000 });
-  const subscription = useQuery({ queryKey: ["subscription-current"], queryFn: fetchCurrentSubscription, staleTime: 60_000 });
   const [selectedPack, setSelectedPack] = useState<string | null>(null);
 
   const topup = useMutation({
@@ -150,26 +119,9 @@ export function BillingPage() {
   });
 
   const evaluationRunsUsed = useMemo(() => {
-    return (txns.data?.transactions ?? []).filter((txn) => {
-      return (
-        txn.transaction_type === "usage" &&
-        txn.endpoint_path === "/api/v1/ai/complete" &&
-        txn.metadata?.pricing_tier === "free_evaluation" &&
-        txn.metadata?.billing_event_type === "governed_run"
-      );
-    }).length;
+    return (txns.data?.transactions ?? []).filter((txn) => txn.transaction_type === "usage").length;
   }, [txns.data?.transactions]);
   const evaluationPct = Math.min(100, Math.round((evaluationRunsUsed / FREE_EVALUATION_RUNS) * 100));
-  const evaluationLimitReached = !txns.isLoading && evaluationRunsUsed >= FREE_EVALUATION_RUNS;
-  const pricingRows = useMemo(() => buildPricingRows(plans.data?.plans ?? []), [plans.data?.plans]);
-  const firstReservePack = packs.data?.options[0]?.pack_name ?? null;
-  const reserveTopupAllowed = subscription.data?.status === "active" && subscription.data?.plan !== "free";
-
-  const startReserveCheckout = () => {
-    if (!firstReservePack || !reserveTopupAllowed || topup.isPending) return;
-    setSelectedPack(firstReservePack);
-    topup.mutate(firstReservePack);
-  };
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
@@ -252,38 +204,6 @@ export function BillingPage() {
                 resets {formatApiDate(balance.data.monthly_period_end)}
               </div>
             )}
-            {evaluationLimitReached && (
-              <div className="mt-4 rounded-xl border border-crimson/35 bg-crimson/10 p-4">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-bone">Evaluation limit reached</div>
-                    <p className="mt-1 text-sm leading-relaxed text-bone-2">
-                      This workspace has used {FREE_EVALUATION_RUNS} / {FREE_EVALUATION_RUNS} governed evaluation runs.
-                      Production routing and exportable evidence require activation before more governed buyer traffic runs.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        className="v-btn-primary"
-                        type="button"
-                        onClick={startReserveCheckout}
-                        disabled={!firstReservePack || !reserveTopupAllowed || topup.isPending}
-                        title={reserveTopupAllowed ? "Add operating reserve" : "Activation is required before reserve can be funded"}
-                      >
-                        {topup.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
-                        Add reserve
-                      </button>
-                      <a className="v-btn-ghost" href="https://veklom.com/pricing/">
-                        Start activation
-                      </a>
-                      <a className="v-btn-ghost" href="https://veklom.com/#contact">
-                        Request regulated access
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 font-mono text-[11px]">
@@ -304,11 +224,10 @@ export function BillingPage() {
           <div className="mb-3 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Quick actions</div>
           <button
             className="v-btn-primary w-full"
-            onClick={startReserveCheckout}
-            disabled={packs.isLoading || !reserveTopupAllowed || topup.isPending}
-            title={reserveTopupAllowed ? "Add operating reserve" : "Activation is required before reserve can be funded"}
+            onClick={() => { const pack = packs.data?.options[0]?.pack_name ?? "founding"; setSelectedPack(pack); topup.mutate(pack); }}
+            disabled={packs.isLoading}
           >
-            {topup.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Add reserve
+            <Sparkles className="h-4 w-4" /> Add reserve
           </button>
           <button
             className="v-btn-ghost mt-2 w-full cursor-not-allowed justify-center opacity-70"
@@ -319,20 +238,10 @@ export function BillingPage() {
           </button>
           <div className="mt-4 rounded-lg border border-rule p-3 text-[11px] text-bone-2">
             <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted">Burn-rate guard</div>
-            <div>Spend caps, alerts, and auto-throttle live in <a href="/monitoring" className="text-brass-2 hover:underline">Monitoring</a>.</div>
+            <div>Spend caps, alerts, and auto-throttle live in <a href="#/monitoring" className="text-brass-2 hover:underline">Monitoring</a>.</div>
           </div>
         </div>
       </section>
-
-      <ProofStrip
-        items={[
-          { label: "pricing source", value: plans.data ? "/api/v1/subscriptions/plans" : plans.isError ? "unavailable" : "loading" },
-          { label: "activation source", value: subscription.data ? "/api/v1/subscriptions/current" : subscription.isError ? "unavailable" : "loading" },
-          { label: "reserve source", value: balance.data ? "/api/v1/wallet/balance" : balance.isError ? "unavailable" : "loading" },
-          { label: "ledger source", value: txns.data ? "/api/v1/wallet/transactions" : txns.isError ? "unavailable" : "loading" },
-          { label: "checkout source", value: packs.data ? "/api/v1/wallet/topup/options" : packs.isError ? "unavailable" : "loading" },
-        ]}
-      />
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]">
         <div className="v-card p-0">
@@ -340,11 +249,6 @@ export function BillingPage() {
             <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Access model</div>
             <h2 className="mt-1 text-lg font-semibold">Free lets you see governed AI. Paid lets you prove it.</h2>
           </header>
-          {plans.isError && (
-            <div className="p-4">
-              <LiveErrorBox title="Pricing plans unavailable" error={plans.error} />
-            </div>
-          )}
           <div className="overflow-x-auto">
             <table className="w-full text-[12px]">
               <thead className="border-b border-rule font-mono text-[10px] uppercase tracking-wider text-muted">
@@ -357,21 +261,7 @@ export function BillingPage() {
                 </tr>
               </thead>
               <tbody>
-                {plans.isLoading && (
-                  <tr>
-                    <td colSpan={5} className="px-5 py-6 text-center font-mono text-muted">
-                      loading pricing from /api/v1/subscriptions/plans...
-                    </td>
-                  </tr>
-                )}
-                {!plans.isLoading && !plans.isError && pricingRows.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-5 py-6 text-center font-mono text-muted">
-                      No plans returned by the billing API.
-                    </td>
-                  </tr>
-                )}
-                {pricingRows.map((row) => (
+                {PRICING_ROWS.map((row) => (
                   <tr key={row.tier} className="border-b border-rule/60 last:border-0">
                     <td className="px-5 py-2.5 font-semibold text-bone">{row.tier}</td>
                     <td className="px-5 py-2.5 font-mono text-bone-2">{row.activation}</td>
@@ -554,38 +444,6 @@ export function BillingPage() {
       </section>
     </div>
   );
-}
-
-function buildPricingRows(plans: PlanDefinition[]) {
-  const order = ["free", "starter", "pro", "sovereign", "enterprise"];
-  return [...plans].sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier)).map((plan) => {
-    const limits = plan.free_evaluation_limits ?? {};
-    return {
-      tier: planLabel(plan),
-      activation: plan.activation_cents == null ? "Contact" : plan.activation_cents === 0 ? "$0" : `${fmtCents(plan.activation_cents)} one-time`,
-      reserve: plan.minimum_reserve_cents == null ? "Private" : plan.minimum_reserve_cents === 0 ? "$0" : `${fmtCents(plan.minimum_reserve_cents)} min`,
-      runs:
-        plan.tier === "free"
-          ? `${limits.governed_playground_runs ?? FREE_EVALUATION_RUNS} governed runs`
-          : fmtEventCents(plan, "playground_run_cents", "/ run"),
-      evidence: plan.features?.compliance_reports || plan.features?.audit_exports ? "available" : "activation required",
-    };
-  });
-}
-
-function fmtEventCents(plan: PlanDefinition, key: string, suffix = ""): string {
-  const pricing = plan.event_pricing ?? plan.pricing ?? {};
-  const cents = pricing[key];
-  if (typeof cents !== "number") return "Private terms";
-  return `${fmtCents(cents)}${suffix}`;
-}
-
-function planLabel(plan: PlanDefinition): string {
-  if (plan.tier === "free") return "Free Evaluation";
-  if (plan.tier === "starter") return "Founding";
-  if (plan.tier === "pro") return "Standard";
-  if (plan.tier === "sovereign") return "Regulated";
-  return plan.name || plan.tier;
 }
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {

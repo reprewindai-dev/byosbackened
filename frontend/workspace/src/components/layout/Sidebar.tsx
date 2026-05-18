@@ -42,8 +42,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: "/models", label: "Models", icon: Box },
       { to: "/pipelines", label: "Pipelines", icon: CircuitBoard },
-      { to: "/deployments", label: "Deployments", icon: Gauge },
-      { to: "/services", label: "Services", icon: Network, badge: "NEW" },
+      { to: "/deployments", label: "Endpoints", icon: Gauge },
     ],
   },
   {
@@ -58,6 +57,11 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: "/monitoring", label: "Monitoring", icon: LineChart },
       { to: "/billing", label: "Billing", icon: CreditCard },
+    ],
+  },
+  {
+    title: "Access",
+    items: [
       { to: "/team", label: "Team", icon: Users },
       { to: "/settings", label: "Settings", icon: Settings2 },
     ],

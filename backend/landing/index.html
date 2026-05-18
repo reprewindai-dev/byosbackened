@@ -1,1081 +1,349 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Veklom Sovereign AI Hub</title>
-  <meta name="description" content="Veklom Sovereign AI Hub helps private teams test, plan, govern, deploy, monitor, and prove AI workflows from one tenant-scoped workspace." />
-  <link rel="canonical" href="https://veklom.com/" />
-  <meta name="keywords" content="sovereign AI hub, private AI workspace, governed AI, LLM audit trail, AI deployment governance, AI monitoring, tenant scoped AI" />
-  <meta property="og:url" content="https://veklom.com/" />
-  <meta property="og:title" content="Veklom Sovereign AI Hub" />
-  <meta property="og:description" content="Veklom Sovereign AI Hub helps private teams test, plan, govern, deploy, monitor, and prove AI workflows from one tenant-scoped workspace." />
-  <meta property="og:image" content="https://veklom.com/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Veklom Sovereign AI Hub - tenant-scoped workspace for governed private AI" />
-  <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Veklom Sovereign AI Hub" />
-  <meta name="twitter:description" content="Veklom Sovereign AI Hub helps private teams test, plan, govern, deploy, monitor, and prove AI workflows from one tenant-scoped workspace." />
-  <meta name="twitter:image" content="https://veklom.com/og-image.png" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <style>
-    /* ==========================================================
-       VEKLOM CONTROL PLANE - FOUNDATION STYLES
-       This is the look-and-feel reference for the future dashboard.
-       Palette: ink / bone / brass / moss / electric / amber / crimson
-       Typography: Inter (UI) + JetBrains Mono (telemetry)
-       ========================================================== */
-    :root {
-      --ink:        #070810;
-      --ink-1:      #0b0d16;
-      --ink-2:      #10131e;
-      --ink-3:      #161a28;
-      --rule:       #1e2230;
-      --rule-2:     #272c3e;
-      --bone:       #f4f2ed;
-      --bone-2:     #c8cbd6;
-      --muted:      #7b849a;
-      --muted-2:    #566077;
-      --brass:      #c4925b;
-      --brass-2:    #e5b16e;
-      --brass-glow: rgba(229, 177, 110, 0.35);
-      --moss:       #5dd8a5;
-      --moss-glow:  rgba(93, 216, 165, 0.35);
-      --electric:   #6ea8fe;
-      --electric-glow: rgba(110, 168, 254, 0.45);
-      --amber:      #f0b340;
-      --crimson:    #ff6b6b;
-      --violet:     #a78bfa;
-      --radius-sm:  6px;
-      --radius:     10px;
-      --radius-lg:  14px;
-      --shadow-soft: 0 1px 0 rgba(255,255,255,0.03) inset, 0 20px 60px -20px rgba(0,0,0,0.8);
-      --serif:      Georgia, "Times New Roman", ui-serif, serif;
-      --sans:       ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-      --mono:       ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: var(--sans);
-      background: var(--ink);
-      color: var(--bone);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      overflow-x: hidden;
-    }
-    body::before {
-      /* subtle starfield / grid backdrop */
-      content: "";
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background:
-        radial-gradient(1200px 600px at 15% -10%, rgba(196,146,91,0.08), transparent 60%),
-        radial-gradient(900px 700px at 110% 10%, rgba(110,168,254,0.06), transparent 55%),
-        radial-gradient(800px 500px at 50% 120%, rgba(93,216,165,0.05), transparent 60%),
-        linear-gradient(180deg, #05060b 0%, #070810 30%, #05060b 100%);
-    }
-    body::after {
-      content: "";
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background-image:
-        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(1200px 800px at 50% 20%, #000 50%, transparent 100%);
-    }
-    main, header, footer, section { position: relative; z-index: 1; }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; cursor: pointer; }
-    ::selection { background: var(--brass); color: #18120a; }
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>Veklom Workspace — Sovereign AI Control Plane</title>
+    <meta name="description" content="The sovereign AI control plane. Watch every prompt routed, policed, and audited — on your perimeter, your keys, your region." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="./config.js"></script>
+    <script type="module" crossorigin src="./assets/index-EUKZeqk4.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-WqgIFi2m.css">
+  </head>
+  <body class="grid-bg">
+    <div id="root"></div>
+  <script data-pplx-inline-edit>
+(function () {
+  if (window === window.top) return;
 
-    .container { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
-    .mono { font-family: var(--mono); }
+  const allowedParentOrigins = ["https://www.perplexity.ai","https://perplexity.ai","https://testing.perplexity.ai","https://staging.perplexity.ai","https://*.preview.i.perplexity.ai","http://localhost:3000","http://127.0.0.1:3000","http://localhost:5173","http://127.0.0.1:5173"];
+  const MAX_FONT_BYTES = 500 * 1024;
+  const MAX_TOTAL_FONT_BYTES = 2 * 1024 * 1024;
+  let scrollForwarding = false;
+  let scrollRaf = 0;
+  let trustedTopOrigin = null;
 
-    /* ------------ NAV ------------ */
-    .nav {
-      position: sticky; top: 0; z-index: 40;
-      border-bottom: 1px solid var(--rule);
-      background: rgba(7,8,16,0.78);
-      backdrop-filter: saturate(140%) blur(14px);
-      -webkit-backdrop-filter: saturate(140%) blur(14px);
+  // Allow entries like "https://*.preview.i.perplexity.ai" — the wildcard
+  // matches a single DNS label (no dots), so "https://*.foo" cannot stretch
+  // across multiple labels.
+  function matchesAllowedOrigin(origin) {
+    if (!origin) return false;
+    for (const entry of allowedParentOrigins) {
+      if (!entry.includes("*")) {
+        if (entry === origin) return true;
+        continue;
+      }
+      const pattern = new RegExp(
+        "^" +
+          entry.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^.]+") +
+          "$",
+      );
+      if (pattern.test(origin)) return true;
     }
-    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 24px; }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .01em; }
-    .brand img { width: 22px; height: 22px; }
-    .brand .pulse-dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: var(--moss); box-shadow: 0 0 10px var(--moss-glow);
-      animation: pulse-soft 1.8s ease-in-out infinite;
-    }
-    @keyframes pulse-soft { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.25); } }
-    .badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      border: 1px solid var(--rule-2);
-      color: var(--bone-2); background: rgba(255,255,255,0.02);
-      border-radius: 999px; padding: 5px 11px;
-      font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-      font-family: var(--mono);
-    }
-    .links { display: flex; gap: 22px; align-items: center; font-size: 14px; color: var(--bone-2); }
-    .links a:hover { color: var(--bone); }
-    .cta-ghost {
-      border: 1px solid var(--rule-2); color: var(--bone);
-      padding: 9px 14px; border-radius: 999px; font-size: 12px;
-      letter-spacing: .05em; font-family: var(--mono);
-      transition: border-color .2s, color .2s, background .2s;
-    }
-    .cta-ghost:hover { border-color: var(--brass); color: var(--brass-2); }
-    .cta-primary {
-      background: linear-gradient(180deg, var(--brass-2), var(--brass));
-      color: #1a1203; font-weight: 600; padding: 10px 16px;
-      border-radius: 999px; font-size: 13px; border: 1px solid transparent;
-      box-shadow: 0 10px 30px -12px var(--brass-glow), inset 0 1px 0 rgba(255,255,255,.35);
-      transition: transform .15s, box-shadow .2s;
-    }
-    .cta-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px var(--brass-glow), inset 0 1px 0 rgba(255,255,255,.45); }
+    return false;
+  }
 
-    /* ------------ HERO ------------ */
-    .hero { padding: 96px 0 24px; }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(340px, .72fr);
-      gap: 42px;
-      align-items: end;
+  // Trust decision: when the sender is same-origin-visible (event.origin is a
+  // real origin like https://www.perplexity.ai) we trust event.origin directly.
+  // When event.origin is "null" (opaque broker srcdoc), we fall back to the
+  // broker's stamped `parentOrigin` to identify the top window. The fallback
+  // is claim-only — we rely on the browser's native `targetOrigin` enforcement
+  // on the response path (see postToTrustedTop) to ensure replies can't be
+  // delivered to anyone but the actual top window of that claimed origin.
+  function getTrustedParentOrigin(event) {
+    const forwardedParentOrigin =
+      typeof event.data.parentOrigin === "string" ? event.data.parentOrigin : null;
+    const parentOrigin = event.origin === "null" ? forwardedParentOrigin : event.origin;
+    return matchesAllowedOrigin(parentOrigin) ? parentOrigin : null;
+  }
+
+  // All responses go to window.top with targetOrigin = the allowlisted origin.
+  // An attacker that iframes us inside their own null-origin broker can claim
+  // any parentOrigin they like, but the browser will drop the reply whenever
+  // the real top's origin doesn't match — so the screenshot never leaves.
+  function postToTrustedTop(message) {
+    if (!trustedTopOrigin) return;
+    try {
+      window.top.postMessage(message, trustedTopOrigin);
+    } catch (_error) {}
+  }
+
+  function inlineAll(original, clone) {
+    if (original.nodeType !== 1 || clone.nodeType !== 1) return;
+
+    try {
+      const computedStyle = getComputedStyle(original);
+      // cssText on a computed style is the serialized declaration in modern
+      // Chromium/Safari — a single read beats enumerating ~400 longhand
+      // properties. Firefox returns "" here, so we fall back on empty.
+      const serialized = computedStyle.cssText;
+      if (serialized) {
+        clone.style.cssText = serialized;
+      } else {
+        const parts = new Array(computedStyle.length);
+        for (let index = 0; index < computedStyle.length; index += 1) {
+          const property = computedStyle[index];
+          parts[index] = `${property}:${computedStyle.getPropertyValue(property)};`;
+        }
+        clone.style.cssText = parts.join("");
+      }
+    } catch (_error) {}
+
+    const originalChildren = original.children;
+    const clonedChildren = clone.children;
+    for (
+      let index = 0;
+      index < originalChildren.length && index < clonedChildren.length;
+      index += 1
+    ) {
+      inlineAll(originalChildren[index], clonedChildren[index]);
     }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 10px;
-      color: var(--brass-2); font-size: 12px; text-transform: uppercase; letter-spacing: .18em;
-      font-family: var(--mono);
+  }
+
+  function extractFontUrl(srcValue) {
+    const matches = [
+      ...srcValue.matchAll(
+        /url\(["']?([^"')]+)["']?\)(?:\s*format\(["']?([^"')]+)["']?\))?/gi,
+      ),
+    ];
+    if (matches.length === 0) return null;
+    const woff2 = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff2"));
+    if (woff2) return woff2[1];
+    const woff = matches.find((m) => m[2] && m[2].toLowerCase().includes("woff"));
+    if (woff) return woff[1];
+    return matches[0][1];
+  }
+
+  // Cache resolved font URL -> data URI across captures. Fonts on a page
+  // essentially never change, and a batch run emits multiple captures back to
+  // back — without this we'd refetch + re-base64 every time.
+  const fontDataUriCache = new Map();
+  const SRC_DECLARATION_RE = /src\s*:\s*[^;}]+/i;
+
+  async function fetchAsDataUri(url) {
+    if (fontDataUriCache.has(url)) return fontDataUriCache.get(url);
+    let dataUri = null;
+    try {
+      const response = await fetch(url, { mode: "cors", credentials: "omit" });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (blob.size <= MAX_FONT_BYTES) {
+          dataUri = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () =>
+              resolve(typeof reader.result === "string" ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+    } catch (_error) {
+      dataUri = null;
     }
-    .eyebrow::before {
-      content: ""; width: 28px; height: 1px; background: linear-gradient(90deg, transparent, var(--brass));
+    fontDataUriCache.set(url, dataUri);
+    return dataUri;
+  }
+
+  function collectFontFaceRuleTexts() {
+    const rules = [];
+    for (const sheet of document.styleSheets) {
+      let cssRules;
+      try {
+        cssRules = sheet.cssRules;
+      } catch (_error) {
+        continue;
+      }
+      if (!cssRules) continue;
+      for (const rule of cssRules) {
+        const cssText = rule.cssText || "";
+        if (cssText.startsWith("@font-face")) rules.push(cssText);
+      }
     }
-    h1 {
-      margin: 18px 0 20px;
-      font-size: clamp(2.25rem, 5.4vw, 4.4rem);
-      line-height: 0.98; letter-spacing: -0.035em; font-weight: 750;
-      font-family: var(--serif);
+    return rules;
+  }
+
+  async function buildInlinedFontCss() {
+    const ruleTexts = collectFontFaceRuleTexts();
+    if (ruleTexts.length === 0) return null;
+
+    const resolved = ruleTexts.map((cssText) => {
+      if (!SRC_DECLARATION_RE.test(cssText)) return null;
+      const srcMatch = cssText.match(/src\s*:\s*([^;}]+)[;}]/i);
+      if (!srcMatch) return null;
+      const url = extractFontUrl(srcMatch[1]);
+      if (!url) return null;
+      try {
+        return { cssText, url: new URL(url, document.baseURI).href };
+      } catch (_error) {
+        return null;
+      }
+    });
+
+    const dataUris = await Promise.all(
+      resolved.map((entry) => (entry ? fetchAsDataUri(entry.url) : Promise.resolve(null))),
+    );
+
+    const inlined = [];
+    let totalBytes = 0;
+    for (let index = 0; index < resolved.length; index += 1) {
+      const entry = resolved[index];
+      const dataUri = dataUris[index];
+      if (!entry || !dataUri) continue;
+      const approxBytes = dataUri.length * 0.75;
+      if (totalBytes + approxBytes > MAX_TOTAL_FONT_BYTES) break;
+      totalBytes += approxBytes;
+      inlined.push(entry.cssText.replace(SRC_DECLARATION_RE, `src: url("${dataUri}")`));
     }
-    h1 .grad {
-      background: linear-gradient(92deg, #fff 0%, #f6e5c8 40%, var(--brass-2) 70%, #d18c45 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    h1 .soft { color: var(--muted); font-weight: 500; }
-    .lead { color: var(--bone-2); max-width: 780px; font-size: 19px; line-height: 1.55; }
-    .actions { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-    .trust-row {
-      grid-column: 1 / -1;
-      margin-top: 34px; display: flex; flex-wrap: wrap; gap: 22px; align-items: center;
-      color: var(--muted); font-size: 12px; font-family: "JetBrains Mono", monospace;
-      letter-spacing: .05em; text-transform: uppercase;
-    }
-    .trust-row .sep { width: 4px; height: 4px; background: var(--rule-2); border-radius: 50%; }
-    .trust-row .live-tag {
-      display: inline-flex; align-items: center; gap: 8px; color: var(--moss);
-    }
-    .trust-row .live-tag::before {
-      content: ""; width: 7px; height: 7px; border-radius: 50%;
-      background: var(--moss); box-shadow: 0 0 12px var(--moss-glow);
-      animation: pulse-soft 1.6s infinite;
-    }
-    .hub-flow {
-      margin-top: 34px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      max-width: 920px;
-    }
-    .pricing-ledger {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin: 26px 0 24px;
-    }
-    .ledger-cell {
-      border: 1px solid rgba(196,146,91,.22);
-      background: linear-gradient(180deg, rgba(196,146,91,.075), rgba(255,255,255,.012));
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .ledger-cell .label {
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .ledger-cell .value {
-      margin-top: 8px;
-      color: var(--bone);
-      font-size: 20px;
-      line-height: 1.15;
-      font-weight: 750;
-      font-family: var(--serif);
-    }
-    .ledger-cell .note {
-      margin-top: 8px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.45;
-    }
-    .hub-step {
-      display: inline-flex;
-      align-items: center;
-      min-height: 34px;
-      border: 1px solid rgba(196,146,91,.22);
-      background: linear-gradient(180deg, rgba(196,146,91,.09), rgba(255,255,255,.015));
-      color: var(--bone-2);
-      border-radius: 999px;
-      padding: 8px 12px;
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-    .hero-proof {
-      border: 1px solid var(--rule);
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)),
-        radial-gradient(520px 260px at 85% 0%, rgba(110,168,254,.12), transparent 60%);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: var(--shadow-soft);
-    }
-    .hero-proof .proof-kicker {
-      color: var(--brass-2);
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: .16em;
-      text-transform: uppercase;
-    }
-    .hero-proof h2 {
-      margin: 18px 0 10px;
-      font-family: var(--serif);
-      font-size: clamp(2rem, 4vw, 3.3rem);
-      line-height: .98;
-      letter-spacing: -.035em;
-    }
-    .proof-lines {
-      display: grid;
-      gap: 12px;
-      margin-top: 22px;
-      border-top: 1px solid var(--rule);
-      padding-top: 18px;
-    }
-    .proof-line {
-      display: grid;
-      grid-template-columns: 34px 1fr auto;
-      gap: 12px;
-      align-items: center;
-      color: var(--bone-2);
-      font-size: 13px;
-    }
-    .proof-index {
-      color: var(--brass-2);
-      font-family: var(--mono);
-      font-size: 11px;
-    }
-    .proof-state {
-      color: var(--moss);
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: .12em;
-      text-transform: uppercase;
+    return inlined.length > 0 ? inlined.join("\n") : null;
+  }
+
+  function stripExternal(clone) {
+    const images = clone.querySelectorAll("img");
+    for (let index = 0; index < images.length; index += 1) {
+      const src = images[index].getAttribute("src");
+      if (src && !src.startsWith("data:")) images[index].removeAttribute("src");
     }
 
-    /* ------------ THEATER ------------ */
-    .theater-wrap { padding: 22px 0 80px; }
-    .theater {
-      position: relative;
-      border: 1px solid var(--rule);
-      border-radius: var(--radius-lg);
-      background:
-        radial-gradient(800px 300px at 80% -20%, rgba(110,168,254,0.08), transparent 60%),
-        radial-gradient(600px 300px at 10% 110%, rgba(196,146,91,0.06), transparent 55%),
-        linear-gradient(180deg, rgba(16,19,30,0.9), rgba(11,13,22,0.9));
-      box-shadow: var(--shadow-soft);
-      overflow: hidden;
+    const elements = clone.querySelectorAll("*");
+    for (let index = 0; index < elements.length; index += 1) {
+      const style = elements[index].style.cssText;
+      if (style && style.includes("url(")) {
+        elements[index].style.cssText = style.replace(
+          /url\(["']?(?!data:)[^)"']*["']?\)/gi,
+          "none",
+        );
+      }
     }
-    .theater-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 20px; border-bottom: 1px solid var(--rule);
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
-    }
-    .theater-head .left { display: flex; align-items: center; gap: 14px; }
-    .theater-head .title { font-size: 13px; color: var(--bone-2); letter-spacing: .06em; text-transform: uppercase; font-family: "JetBrains Mono", monospace; }
-    .theater-head .chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule-2);
-      background: rgba(255,255,255,0.02); color: var(--bone-2);
-      font-size: 11px; font-family: "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase;
-    }
-    .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
-    .chip.ok .dot    { background: var(--moss);    box-shadow: 0 0 10px var(--moss-glow); }
-    .chip.warn .dot  { background: var(--amber);   box-shadow: 0 0 10px rgba(240,179,64,.45); }
-    .chip.err .dot   { background: var(--crimson); box-shadow: 0 0 10px rgba(255,107,107,.45); }
+  }
 
-    .mode-toggle { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 999px; padding: 3px; background: rgba(0,0,0,0.3); }
-    .mode-toggle button {
-      border: 0; background: transparent; color: var(--muted);
-      padding: 7px 14px; border-radius: 999px; font-size: 12px;
-      font-family: "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase;
-      transition: background .2s, color .2s;
-    }
-    .mode-toggle button.active { background: var(--ink-3); color: var(--bone); box-shadow: inset 0 0 0 1px var(--rule-2); }
+  function emitScroll() {
+    scrollRaf = 0;
+    if (!scrollForwarding) return;
+    postToTrustedTop({
+      type: "INLINE_EDIT_SCROLL",
+      scrollX: window.scrollX,
+      scrollY: window.scrollY,
+    });
+  }
 
-    .theater-body {
-      display: grid;
-      grid-template-columns: 320px minmax(0, 1fr) 380px;
-      gap: 0;
-      min-height: 640px;
-    }
-    .pane { padding: 22px; border-right: 1px solid var(--rule); }
-    .pane:last-child { border-right: 0; }
-    .pane-title { font-size: 11px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; font-family: "JetBrains Mono", monospace; margin-bottom: 12px; }
+  window.addEventListener(
+    "scroll",
+    function () {
+      if (!scrollForwarding || scrollRaf) return;
+      scrollRaf = requestAnimationFrame(emitScroll);
+    },
+    { passive: true, capture: true },
+  );
 
-    /* ---- CONTROLS PANE ---- */
-    .verticals { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .vertical {
-      border: 1px solid var(--rule-2); background: rgba(255,255,255,0.02);
-      color: var(--bone-2); padding: 6px 10px; border-radius: 999px;
-      font-size: 11px; font-family: "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase;
-      transition: all .15s;
-    }
-    .vertical:hover { border-color: var(--brass); color: var(--brass-2); }
-    .vertical.active { border-color: var(--brass); color: #1a1203; background: linear-gradient(180deg, var(--brass-2), var(--brass)); font-weight: 600; }
+  async function handleCaptureRequest(event) {
+    const requestId = event.data.requestId;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
 
-    textarea.prompt {
-      width: 100%; min-height: 118px; resize: vertical;
-      background: var(--ink); color: var(--bone);
-      border: 1px solid var(--rule-2); border-radius: var(--radius);
-      padding: 12px 14px; font-size: 14px; line-height: 1.5;
-      font-family: "JetBrains Mono", monospace;
-      transition: border-color .2s, box-shadow .2s;
-    }
-    textarea.prompt:focus { outline: none; border-color: var(--brass); box-shadow: 0 0 0 4px rgba(196,146,91,0.12); }
-    .prompt-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; font-family: "JetBrains Mono", monospace; margin-top: 6px; }
-
-    .scenario-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-    .scenario-btn {
-      position: relative;
-      text-align: left;
-      border: 1px solid var(--rule-2); background: rgba(255,255,255,0.02);
-      color: var(--bone); padding: 12px 12px; border-radius: var(--radius);
-      display: flex; flex-direction: column; gap: 4px;
-      transition: all .15s;
-    }
-    .scenario-btn:hover { border-color: var(--brass); transform: translateY(-1px); }
-    .scenario-btn.selected { border-color: var(--brass); box-shadow: 0 0 0 1px rgba(196,146,91,0.35); }
-    .scenario-btn .sb-title { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
-    .scenario-btn .sb-sub { font-size: 10px; color: var(--muted); font-family: "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
-    .scenario-btn.primary { background: linear-gradient(180deg, rgba(229,177,110,0.15), rgba(196,146,91,0.08)); border-color: var(--brass); }
-    .scenario-btn.danger  { background: linear-gradient(180deg, rgba(255,107,107,0.10), rgba(255,107,107,0.03)); border-color: rgba(255,107,107,0.4); }
-    .scenario-btn[disabled] { opacity: .5; pointer-events: none; }
-
-    .run-btn {
-      margin-top: 14px; width: 100%;
-      background: linear-gradient(180deg, var(--brass-2), var(--brass));
-      color: #1a1203; font-weight: 700;
-      padding: 13px 16px; border: 0; border-radius: var(--radius);
-      font-size: 14px; letter-spacing: .02em;
-      box-shadow: 0 14px 30px -12px var(--brass-glow), inset 0 1px 0 rgba(255,255,255,.35);
-      transition: transform .15s, box-shadow .2s;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-    }
-    .run-btn:hover { transform: translateY(-1px); }
-    .run-btn:active { transform: translateY(0); }
-    .run-btn[disabled] { opacity: .6; pointer-events: none; }
-    .run-btn .spinner {
-      width: 12px; height: 12px; border: 2px solid rgba(26,18,3,0.25); border-top-color: #1a1203;
-      border-radius: 50%; animation: spin .7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .control-note {
-      margin-top: 14px; padding: 10px 12px; border-left: 2px solid var(--rule-2);
-      font-size: 11px; color: var(--muted); line-height: 1.55; font-family: "JetBrains Mono", monospace;
+    function postResult(dataUrl) {
+      postToTrustedTop({
+        type: "INLINE_EDIT_SCREENSHOT_RESULT",
+        requestId,
+        dataUrl,
+        scrollX,
+        scrollY,
+      });
     }
 
-    /* ---- CANVAS PANE ---- */
-    .canvas-pane { padding: 0; overflow: hidden; position: relative; background:
-      radial-gradient(600px 400px at 50% 50%, rgba(110,168,254,0.04), transparent 70%); }
-    .canvas-wrap { position: relative; width: 100%; height: 100%; min-height: 640px; }
-    svg.pipeline { width: 100%; height: 100%; display: block; }
+    try {
+      // Wait for any pending web fonts to resolve so both inline metrics and
+      // the @font-face inlining below see the same loaded faces.
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (_error) {}
+      }
 
-    /* metrics overlay (bottom of canvas) */
-    .metric-strip {
-      position: absolute; left: 0; right: 0; bottom: 0;
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
-      border-top: 1px solid var(--rule);
-      background: rgba(7,8,16,0.6);
-      backdrop-filter: blur(8px);
-    }
-    .metric { padding: 10px 14px; border-right: 1px solid var(--rule); }
-    .metric:last-child { border-right: 0; }
-    .metric .m-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-family: "JetBrains Mono", monospace; }
-    .metric .m-value { font-size: 18px; margin-top: 2px; font-family: "JetBrains Mono", monospace; color: var(--bone); font-weight: 600; }
-    .metric .m-value.ok { color: var(--moss); }
-    .metric .m-value.warn { color: var(--amber); }
-    .metric .m-value.err { color: var(--crimson); }
+      const clone = document.documentElement.cloneNode(true);
+      inlineAll(document.documentElement, clone);
 
-    /* ---- TERMINAL PANE ---- */
-    .terminal {
-      background: #05060b; border: 1px solid var(--rule);
-      border-radius: var(--radius); padding: 0;
-      font-family: "JetBrains Mono", monospace; font-size: 12.5px;
-      line-height: 1.6; color: #d9e1f2;
-      height: 290px; overflow: hidden;
-      display: flex; flex-direction: column;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
-    }
-    .term-bar {
-      display: flex; align-items: center; gap: 8px;
-      padding: 8px 12px; border-bottom: 1px solid var(--rule);
-      background: rgba(255,255,255,0.015);
-      color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-    }
-    .term-bar .tb-dot { width: 8px; height: 8px; border-radius: 50%; }
-    .term-body { padding: 12px 14px; overflow-y: auto; flex: 1; }
-    .term-body::-webkit-scrollbar { width: 6px; }
-    .term-body::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 999px; }
-    .term-line { white-space: pre-wrap; word-break: break-word; }
-    .term-line .t-time { color: var(--muted-2); margin-right: 10px; }
-    .term-line .t-evt  { color: var(--electric); margin-right: 8px; font-weight: 600; }
-    .term-line .t-evt.ok   { color: var(--moss); }
-    .term-line .t-evt.warn { color: var(--amber); }
-    .term-line .t-evt.err  { color: var(--crimson); }
-    .term-line .t-txt  { color: #b6c0d6; }
-    .term-stream { color: var(--bone); white-space: pre-wrap; word-break: break-word; }
-    .term-stream .caret { display: inline-block; width: 8px; height: 14px; background: var(--brass-2); vertical-align: -2px; animation: blink 1s step-end infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
+      const removedNodes = clone.querySelectorAll("script,link[rel=\"stylesheet\"],style");
+      for (let index = 0; index < removedNodes.length; index += 1) {
+        removedNodes[index].remove();
+      }
 
-    .audit-card, .cost-card {
-      margin-top: 14px; border: 1px solid var(--rule);
-      border-radius: var(--radius); padding: 14px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
-    }
-    .protocol-card {
-      margin-top: 14px; border: 1px solid var(--rule);
-      border-radius: var(--radius); padding: 14px;
-      background: linear-gradient(180deg, rgba(196,146,91,0.04), rgba(255,255,255,0.02));
-    }
-    .protocol-card.locked { border-color: var(--brass); box-shadow: 0 0 0 1px rgba(196,146,91,0.12), 0 0 32px -10px var(--brass-glow); }
-    .protocol-meta { margin-top: 6px; font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", monospace; }
-    .protocol-list { margin-top: 12px; display: grid; gap: 8px; }
-    .protocol-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: rgba(255,255,255,0.02); }
-    .protocol-row .name { font-family: "JetBrains Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--bone-2); }
-    .protocol-row .status { font-family: "JetBrains Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; }
-    .protocol-row .status.ok { color: var(--moss); }
-    .protocol-row .status.warn { color: var(--amber); }
-    .protocol-row .status.err { color: #ff8c8c; }
-    .protocol-card .h-right.ok { color: var(--moss); }
-    .protocol-card .h-right.warn { color: var(--amber); }
-    .protocol-card .h-right.err { color: #ff8c8c; }
-    .protocol-proof { margin-top: 12px; font-size: 11px; color: var(--bone-2); font-family: "JetBrains Mono", monospace; line-height: 1.6; }
-    .audit-card.locked { border-color: var(--moss); box-shadow: 0 0 0 1px rgba(93,216,165,0.15), 0 0 32px -10px var(--moss-glow); }
-    .cost-card.locked  { border-color: var(--brass); box-shadow: 0 0 0 1px rgba(196,146,91,0.18), 0 0 32px -10px var(--brass-glow); }
-    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .card-head .h-left { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-family: "JetBrains Mono", monospace; }
-    .card-head .h-right { font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", monospace; }
-    .hash-row { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--bone-2); word-break: break-all; }
-    .hash-row .glow { color: var(--moss); }
-    .kv { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; color: var(--bone-2); font-family: "JetBrains Mono", monospace; }
-    .kv .v { color: var(--bone); }
-    .kv .v.ok { color: var(--moss); }
-    .kv .v.warn { color: var(--amber); }
-    .kv .v.err { color: var(--crimson); }
+      stripExternal(clone);
 
-    /* ---- SVG NODE STYLING ---- */
-    .pnode .node-box {
-      fill: url(#nodeGradIdle);
-      stroke: var(--rule-2); stroke-width: 1;
-      transition: fill .3s, stroke .3s;
+      // Re-embed web fonts as data-URI @font-face rules so the SVG rasterizer
+      // can resolve them — external font URLs aren't fetched during
+      // foreignObject rendering, which would otherwise force a fallback face
+      // and change text metrics.
+      const inlinedFontCss = await buildInlinedFontCss();
+      if (inlinedFontCss) {
+        const styleEl = document.createElement("style");
+        styleEl.textContent = inlinedFontCss;
+        const head = clone.querySelector("head");
+        if (head) head.appendChild(styleEl);
+        else clone.insertBefore(styleEl, clone.firstChild);
+      }
+
+      const html = new XMLSerializer().serializeToString(clone);
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+        '<foreignObject width="100%" height="100%">' +
+        `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;overflow:hidden">` +
+        `<div style="transform:translate(-${scrollX}px,-${scrollY}px);transform-origin:top left">` +
+        html +
+        "</div></div></foreignObject></svg>";
+      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      const image = new Image();
+      image.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        postResult(canvas.toDataURL("image/png"));
+      };
+      image.onerror = function () {
+        postResult(null);
+      };
+      image.src = svgUrl;
+    } catch (_error) {
+      postResult(null);
     }
-    .pnode .node-title {
-      fill: var(--bone-2); font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase;
-    }
-    .pnode .node-sub {
-      fill: var(--muted); font: 500 10px "JetBrains Mono", monospace; letter-spacing: .04em;
-    }
-    .pnode.active .node-box {
-      fill: url(#nodeGradActive);
-      stroke: var(--brass-2);
-      filter: url(#glowBrass);
-    }
-    .pnode.active .node-title { fill: var(--brass-2); }
-    .pnode.done .node-box   { fill: url(#nodeGradDone); stroke: var(--moss); }
-    .pnode.done .node-title { fill: var(--moss); }
-    .pnode.warn .node-box   { fill: url(#nodeGradWarn); stroke: var(--amber); }
-    .pnode.warn .node-title { fill: var(--amber); }
-    .pnode.err .node-box    { fill: url(#nodeGradErr);  stroke: var(--crimson); filter: url(#glowCrimson); }
-    .pnode.err .node-title  { fill: var(--crimson); }
+  }
 
-    .pnode.active .node-pulse { opacity: 1; animation: ring-pulse 1.4s ease-out infinite; }
-    .pnode .node-pulse { opacity: 0; fill: none; stroke: var(--brass-2); stroke-width: 1.5; }
-    @keyframes ring-pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.25); opacity: 0; } }
+  window.addEventListener("message", function (event) {
+    if (!event.data) return;
+    // Only accept messages from the direct parent frame. Blocks sibling /
+    // unrelated-window postMessage senders that could otherwise reach us.
+    if (event.source !== window.parent) return;
 
-    .edge-line { fill: none; stroke: var(--rule-2); stroke-width: 1.5; }
-    .edge-line.active { stroke: var(--brass-2); stroke-dasharray: 6 6; animation: flow 1.2s linear infinite; }
-    .edge-line.done   { stroke: var(--moss); }
-    .edge-line.err    { stroke: var(--crimson); }
-    @keyframes flow { to { stroke-dashoffset: -24; } }
+    const trustedParentOrigin = getTrustedParentOrigin(event);
+    if (!trustedParentOrigin) return;
+    trustedTopOrigin = trustedParentOrigin;
 
-    .particle { fill: var(--brass-2); filter: url(#glowBrass); }
-
-    .lane-label { fill: var(--muted); font: 600 10px "JetBrains Mono", monospace; letter-spacing: .18em; text-transform: uppercase; }
-
-    /* ---- SECTIONS ---- */
-    .section { padding: 90px 0; position: relative; }
-    .section + .section { border-top: 1px solid var(--rule); }
-    .section-eyebrow { color: var(--brass-2); font-size: 12px; text-transform: uppercase; letter-spacing: .18em; font-family: "JetBrains Mono", monospace; }
-    .section-title { font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin: 14px 0 12px; letter-spacing: -0.01em; font-weight: 700; }
-    .section-copy { color: var(--bone-2); max-width: 820px; line-height: 1.6; font-size: 17px; }
-
-    .pillars { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-top: 32px; }
-    .pill {
-      position: relative;
-      padding: 26px; border: 1px solid var(--rule); border-radius: var(--radius-lg);
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
-      transition: border-color .2s, transform .2s;
-    }
-    .pill:hover { border-color: var(--rule-2); transform: translateY(-2px); }
-    .pill .p-ico { width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(180deg, rgba(229,177,110,0.2), rgba(196,146,91,0.05));
-      border: 1px solid rgba(196,146,91,0.3); display: inline-flex; align-items: center; justify-content: center;
-      color: var(--brass-2); margin-bottom: 16px; }
-    .pill h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
-    .pill p { color: var(--bone-2); line-height: 1.55; margin: 0; font-size: 14.5px; }
-
-    /* pricing */
-    .pricing-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 32px; }
-    .plan {
-      padding: 24px; border-radius: var(--radius-lg); border: 1px solid var(--rule);
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .plan.highlight {
-      border-color: var(--brass);
-      background: linear-gradient(180deg, rgba(229,177,110,0.08), rgba(196,146,91,0.02));
-      box-shadow: 0 24px 60px -30px var(--brass-glow);
-    }
-    .plan .tier { font-family: "JetBrains Mono", monospace; text-transform: uppercase; font-size: 11px; color: var(--muted); letter-spacing: .12em; }
-    .plan.highlight .tier { color: var(--brass-2); }
-    .plan h3 { margin: 4px 0 2px; font-size: 20px; }
-    .plan .value { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 0 2px; }
-    .muted-small { color: var(--muted); font-size: 12px; font-family: "JetBrains Mono", monospace; }
-    .plan ul { margin: 14px 0 0; padding: 0; list-style: none; color: var(--bone-2); font-size: 13px; }
-    .plan ul li { padding: 6px 0; border-top: 1px dashed var(--rule); display: flex; gap: 8px; }
-    .plan ul li::before { content: "\2192"; color: var(--brass-2); }
-
-    /* detailed pricing table */
-    .price-table-wrap { margin-top: 32px; border: 1px solid var(--rule); border-radius: var(--radius-lg); overflow: hidden; background: rgba(255,255,255,0.01); }
-    .price-table-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--rule); }
-    .price-table-head h3 { margin: 0; font-size: 14px; letter-spacing: .04em; }
-    .price-table-head .eyebrow { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
-    .price-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .price-table th, .price-table td { padding: 12px 20px; text-align: left; border-bottom: 1px solid var(--rule); }
-    .price-table thead th { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-weight: 500; background: rgba(255,255,255,0.015); }
-    .price-table tbody tr:last-child td { border-bottom: 0; }
-    .price-table tbody tr:hover { background: rgba(255,255,255,0.015); }
-    .price-table td.num { font-family: "JetBrains Mono", monospace; color: var(--bone); }
-    .price-table td.event { color: var(--bone-2); }
-    .price-table .col-founding { color: var(--brass-2); }
-    .access-wrap { margin-top: 26px; border: 1px solid var(--rule); border-radius: var(--radius-lg); overflow: hidden; background: rgba(255,255,255,0.01); }
-    .access-wrap h3 { margin: 0; font-size: 14px; letter-spacing: .04em; }
-    .access-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--rule); }
-    .access-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .access-table th, .access-table td { padding: 12px 20px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
-    .access-table thead th { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-weight: 500; background: rgba(255,255,255,0.015); }
-    .access-table tbody tr:last-child td { border-bottom: 0; }
-    .locked-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule-2); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-    .warn-copy { margin-top: 16px; border: 1px solid rgba(229,177,110,.25); background: rgba(229,177,110,.06); color: var(--bone-2); border-radius: var(--radius); padding: 12px 14px; font-size: 13px; line-height: 1.6; }
-    @media (max-width: 860px) {
-      .price-table-wrap { overflow-x: auto; }
-      .price-table { min-width: 640px; }
-      .access-wrap { overflow-x: auto; }
-      .access-table { min-width: 760px; }
+    if (event.data.type === "INLINE_EDIT_SCROLL_START") {
+      scrollForwarding = true;
+      emitScroll();
+      return;
     }
 
-    /* cta band */
-    .cta-band {
-      margin-top: 40px;
-      border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: 34px;
-      background:
-        radial-gradient(500px 250px at 10% 0%, rgba(196,146,91,0.12), transparent 60%),
-        radial-gradient(500px 250px at 100% 100%, rgba(110,168,254,0.08), transparent 60%),
-        linear-gradient(180deg, rgba(16,19,30,0.9), rgba(11,13,22,0.9));
-      display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    if (event.data.type === "INLINE_EDIT_SCROLL_STOP") {
+      scrollForwarding = false;
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+      return;
     }
-    .cta-band h3 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
-    .cta-band p { margin: 4px 0 0; color: var(--bone-2); }
 
-    /* footer */
-    .footer { border-top: 1px solid var(--rule); padding: 40px 0; color: var(--muted); font-size: 12px; font-family: "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
-    .footer .f-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
-    .footer a { margin-right: 18px; }
-    .footer a:hover { color: var(--bone); }
+    if (event.data.type !== "INLINE_EDIT_CAPTURE_REQUEST") return;
 
-    /* responsive */
-    @media (max-width: 1180px) {
-      .theater-body { grid-template-columns: 280px minmax(0,1fr) 340px; }
-    }
-    @media (max-width: 1020px) {
-      .hero-grid { grid-template-columns: 1fr; align-items: start; }
-      .theater-body { grid-template-columns: 1fr; }
-      .pane { border-right: 0; border-bottom: 1px solid var(--rule); }
-      .canvas-wrap { min-height: 460px; }
-      .pricing-ledger { grid-template-columns: 1fr 1fr; }
-      .pillars, .pricing-grid { grid-template-columns: 1fr 1fr; }
-      .links { display: none; }
-    }
-    @media (max-width: 640px) {
-      .pricing-ledger { grid-template-columns: 1fr; }
-      .pillars, .pricing-grid { grid-template-columns: 1fr; }
-      .metric-strip { grid-template-columns: repeat(2, 1fr); }
-      .metric:nth-child(5) { display: none; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .pnode .node-pulse { animation: none !important; }
-      .edge-line.active { animation: none !important; }
-      body::before, body::after { animation: none !important; }
-    }
-  </style>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-4ZBVVR3V33"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+    handleCaptureRequest(event);
+  });
+})();
 
-    gtag('config', 'G-4ZBVVR3V33');
-  </script></head>
-<body>
-
-<header class="nav">
-  <div class="container nav-inner">
-    <a class="brand" href="/" aria-label="Veklom home">
-      <img src="/logo.svg" alt="" />
-      <span>Veklom</span>
-      <span class="pulse-dot" title="Live control plane"></span>
-      <span class="badge" id="navStatus">Sovereign Control Node</span>
-    </a>
-    <nav class="links" aria-label="Primary">
-      <a href="#theater">Live demo</a>
-      <a href="#why">Hub modules</a>
-      <a href="#pricing">Pricing</a>
-      <a href="/docs/">Docs</a>
-      <a href="/login/#/marketplace">Tools</a>
-      <a href="/login/#/">Workspace</a>
-      <a class="cta-ghost" href="/login/">Sign in</a>
-      <a class="cta-primary" href="/signup/">Start free trial</a>
-    </nav>
-  </div>
-</header>
-
-<main>
-  <!-- ============ HERO ============ -->
-  <section class="hero">
-    <div class="container hero-grid">
-      <div>
-        <span class="eyebrow">Veklom Sovereign AI Hub</span>
-        <h1><span class="grad">Your AI demo worked.</span><br /><span class="soft">Now your team needs the plan.</span></h1>
-        <p class="lead">
-          Veklom Sovereign AI Hub turns AI experiments into governed private workflows with Playground, GPC, Pipelines, Governance, Monitoring, Billing, and replayable evidence in one tenant-scoped workspace.
-        </p>
-        <div class="actions">
-          <a class="cta-primary" href="/signup/">Start free evaluation</a>
-          <a class="cta-ghost" href="/login/#/playground">Open Playground</a>
-          <a class="cta-ghost" href="#pricing">View pricing</a>
-        </div>
-        <div class="hub-flow" aria-label="Veklom product flow">
-          <span class="hub-step">Playground</span>
-          <span class="hub-step">GPC</span>
-          <span class="hub-step">Models</span>
-          <span class="hub-step">Tool Hub</span>
-          <span class="hub-step">Pipelines</span>
-          <span class="hub-step">Vault</span>
-          <span class="hub-step">Governance</span>
-          <span class="hub-step">Deployments</span>
-          <span class="hub-step">Monitoring</span>
-        </div>
-      </div>
-      <div class="hero-proof" aria-label="UACP proof panel">
-        <div class="proof-kicker">GPC preview</div>
-        <h2>Most teams can get a model to answer. The hard part is the workflow.</h2>
-        <p class="lead" style="font-size:15px;">
-          Veklom shows the missing middle between a promising AI test and a workflow security, compliance, operations, and finance can approve, deploy, monitor, and defend.
-        </p>
-        <div class="proof-lines">
-          <div class="proof-line"><span class="proof-index">01</span><span>Workflow steps, models, tools, and deployment path are extracted</span><span class="proof-state">planned</span></div>
-          <div class="proof-line"><span class="proof-index">02</span><span>Risks, policy requirements, approvals, evidence, and cost controls are attached</span><span class="proof-state">governed</span></div>
-          <div class="proof-line"><span class="proof-index">03</span><span>Private runtime, monitoring, replay, and buyer proof are prepared before rollout</span><span class="proof-state">provable</span></div>
-        </div>
-        <div class="actions" style="margin-top:22px;">
-          <a class="cta-primary" href="#theater">View live workspace</a>
-          <a class="cta-ghost" href="/docs/">Read docs</a>
-        </div>
-      </div>
-      <div class="trust-row" role="status" aria-live="polite">
-        <span class="live-tag" id="heroLive">Live backend connected</span>
-        <span class="sep"></span>
-        <span>SOC2-ready &middot; HIPAA-aware &middot; EU-sovereign</span>
-        <span class="sep"></span>
-        <span>Zero key exposure in this demo</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ GPC DEMO ============ -->
-  <section class="theater-wrap" id="theater">
-    <div class="container">
-      <div class="section-head" style="margin-bottom:22px;">
-        <span class="section-eyebrow">GPC — Governed Plan Compiler</span>
-        <h2 class="section-title">Turn messy AI ideas into governed plans before they become pipelines.</h2>
-        <p class="section-copy">Most teams can get a model to answer. The hard part is turning that answer into a workflow security, compliance, operations, and finance can approve. The demo shows workflow, risks, policy requirements, approvals, evidence, cost controls, and deployment path before engineering time is wasted.</p>
-      </div>
-      <iframe
-        title="Veklom Real-time Observability Workspace"
-        src="/login/#/monitoring"
-        loading="eager"
-        style="width:100%;height:min(860px,88vh);border:1px solid rgba(255,255,255,.14);background:#050505;border-radius:18px;box-shadow:0 32px 120px rgba(0,0,0,.45);"
-      ></iframe>
-    </div>
-  </section>
-  <!-- ============ WORKFLOW ============ -->
-  <section class="section" id="why">
-    <div class="container">
-      <span class="section-eyebrow">From prompt to governed workflow</span>
-      <h2 class="section-title">The missing middle between the demo and deployment.</h2>
-      <p class="section-copy">A compliance-heavy team wants to use AI to triage incoming customer support tickets. Veklom starts in Playground, compiles the governed plan with GPC, packages the workflow, and prepares the private runtime, evidence, approvals, and replay path before anything is defended as production-ready.</p>
-      <div class="pillars">
-        <div class="pill">
-          <div class="p-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/></svg></div>
-          <h3>1. Test in Playground</h3>
-          <p>Start with a vertical workflow idea such as support triage, claims intake, PHI-safe intake summary, or contract review.</p>
-        </div>
-        <div class="pill">
-          <div class="p-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2.2"/></svg></div>
-          <h3>2. Compile with GPC</h3>
-          <p>GPC extracts the workflow, risks, policy requirements, approvals, evidence needs, cost controls, and deployment path.</p>
-        </div>
-        <div class="pill">
-          <div class="p-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg></div>
-          <h3>3. Build with Models, Tool Hub, and Pipelines</h3>
-          <p>Package the plan into a repeatable workflow using approved models, tools, and tenant-scoped runtime constraints.</p>
-        </div>
-        <div class="pill">
-          <div class="p-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-          <h3>4. Govern with policy, vault, compliance, and approvals</h3>
-          <p>Human review, evidence capture, policy packs, and approval gates are attached before the workflow becomes operational.</p>
-        </div>
-        <div class="pill">
-          <div class="p-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9 5 9-5M3 7v10l9 5 9-5V7"/></svg></div>
-          <h3>5. Deploy into private/BYOS runtime</h3>
-          <p>Veklom can govern private runtimes such as a single-node vLLM server behind the BYOS backend, without pretending cluster infrastructure exists when it does not.</p>
-        </div>
-        <div class="pill">
-          <div class="p-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></div>
-          <h3>6. Monitor, bill, archive, and replay</h3>
-          <p>Monitoring, billing, archive records, and replayable evidence show governed work happened and can be defended later.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ COMPETITIVE WEDGE ============ -->
-  <section class="section">
-    <div class="container">
-      <span class="section-eyebrow">Competitive positioning</span>
-      <h2 class="section-title">Most AI tools help you call a model. Veklom helps you govern the workflow around it.</h2>
-      <p class="section-copy">Cloudflare AI Gateway, Kong, Portkey, Bedrock, Azure AI Foundry, Vertex, LangSmith, LiteLLM, OpenRouter, vLLM, and Ollama each cover part of the stack. Few products combine plan compilation, governed execution, private runtime control, and replayable evidence in one tenant-scoped hub.</p>
-      <div class="pillars">
-        <div class="pill">
-          <h3>Model access / marketplaces</h3>
-          <p>Useful for finding or calling models. Veklom assumes that layer exists and focuses on what happens before and after the call.</p>
-        </div>
-        <div class="pill">
-          <h3>AI gateways</h3>
-          <p>Strong on routing, limits, logs, caching, fallbacks, and provider access. Veklom does not claim to be the only gateway; it adds governed plan preparation and replayable proof.</p>
-        </div>
-        <div class="pill">
-          <h3>Agent frameworks</h3>
-          <p>Good at chaining tools and model calls. Veklom adds policy before execution, approvals, evidence requirements, and deployment path clarity for buyer teams.</p>
-        </div>
-        <div class="pill">
-          <h3>Observability tools</h3>
-          <p>Useful for tracing and debugging. Veklom carries the workflow through planning, approval, monitoring, archive, and replay instead of stopping at logs.</p>
-        </div>
-        <div class="pill">
-          <h3>Private runtimes</h3>
-          <p>vLLM and Ollama are runtime engines, not the whole operating model. Veklom governs private runtimes such as a single-node vLLM server behind the BYOS backend.</p>
-        </div>
-        <div class="pill">
-          <h3>Veklom Sovereign AI Hub</h3>
-          <p>Playground, GPC / Plan Compiler, Models, Tool Hub, Pipelines, Governance, Vault, Compliance, Deployments, Monitoring, Billing, and audit / replay evidence in one tenant-scoped workspace.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ PRICING ============ -->
-  <section class="section" id="pricing">
-    <div class="container">
-      <span class="section-eyebrow">Pricing</span>
-      <h2 class="section-title">Activate once. Fund your reserve. Pay for governed execution.</h2>
-      <p class="section-copy">No subscriptions. No token fiction. No surprise invoices. Free Evaluation has no reserve and no production routing. Paid workspaces activate once, fund a USD Operating Reserve, and debit that reserve only when governed work happens.</p>
-      <div class="pricing-ledger" aria-label="Pricing model">
-        <div class="ledger-cell">
-          <div class="label">Free Evaluation</div>
-          <div class="value">$0 reserve</div>
-          <div class="note">15 governed Playground runs, 3 compare runs, 20 policy tests, 2 watermarked exports.</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="label">Activation</div>
-          <div class="value">$395 / $795 / $2,500+</div>
-          <div class="note">One-time activation by tier: Founding, Standard, or Regulated.</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="label">Operating Reserve</div>
-          <div class="value">$150 / $300 / $2,500</div>
-          <div class="note">Minimum reserve required after activation. USD-denominated and non-expiring.</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="label">Debit rule</div>
-          <div class="value">Per governed event</div>
-          <div class="note">Playground, compare, pipeline tests, endpoint tests, UACP compiles, UACP runs, artifacts, exports, evidence packages, and auditor bundles.</div>
-        </div>
-      </div>
-      <div class="pricing-grid">
-        <article class="plan">
-          <span class="tier">Free Evaluation</span><h3>Evaluate</h3>
-          <div class="value">$0</div>
-          <div class="muted-small">No production routing</div>
-          <ul>
-            <li>15 governed Playground runs</li>
-            <li>3 compare runs &middot; 20 policy tests</li>
-            <li>2 watermarked exports</li>
-            <li>BYOK provider testing</li>
-            <li>Tools browsing</li>
-          </ul>
-        </article>
-        <article class="plan highlight">
-          <span class="tier">Founding &middot; most chosen</span><h3>Founding Activation</h3>
-          <div class="value">$395 <span class="muted-small">one-time</span></div>
-          <div class="muted-small">+ $150 minimum Operating Reserve</div>
-          <ul>
-            <li>Playground run - $0.25</li>
-            <li>Compare run - $0.75</li>
-            <li>UACP compile - $1.50</li>
-            <li>Pipeline test - $0.25 &middot; endpoint test - $0.50</li>
-            <li>BYOK Governance Calls - $6 / 1,000</li>
-            <li>Managed Governance Calls - $12 / 1,000</li>
-          </ul>
-        </article>
-        <article class="plan">
-          <span class="tier">Standard</span><h3>Standard</h3>
-          <div class="value">$795 <span class="muted-small">one-time</span></div>
-          <div class="muted-small">+ $300 minimum Operating Reserve</div>
-          <ul>
-            <li>Playground run - $0.40</li>
-            <li>Compare run - $1.20</li>
-            <li>UACP compile - $2.00</li>
-            <li>Pipeline test - $0.40 &middot; endpoint test - $0.80</li>
-            <li>BYOK Governance Calls - $8 / 1,000</li>
-            <li>Managed Governance Calls - $16 / 1,000</li>
-          </ul>
-        </article>
-        <article class="plan">
-          <span class="tier">Regulated / Enterprise</span><h3>Regulated</h3>
-          <div class="value">From $2,500 <span class="muted-small">activation</span></div>
-          <div class="muted-small">+ $2,500 minimum reserve &middot; private terms</div>
-          <ul>
-            <li>BYOK Governance Calls - $10 / 1,000</li>
-            <li>Managed Governance Calls - $20 / 1,000</li>
-            <li>Private deployment</li>
-            <li>Procurement & security review</li>
-          </ul>
-        </article>
-      </div>
-
-      <div class="price-table-wrap" aria-label="Detailed pricing ladder">
-        <div class="price-table-head">
-          <h3>Full pricing ladder</h3>
-          <span class="eyebrow">Per event &middot; versioned &middot; v1_public</span>
-        </div>
-        <table class="price-table">
-          <thead>
-            <tr>
-              <th>Event</th>
-              <th class="col-founding">Founding</th>
-              <th>Standard</th>
-              <th>Regulated</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="event">Playground governed run</td>
-              <td class="num col-founding">$0.25</td>
-              <td class="num">$0.40</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">Compare run</td>
-              <td class="num col-founding">$0.75</td>
-              <td class="num">$1.20</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">Pipeline test</td>
-              <td class="num col-founding">$0.25</td>
-              <td class="num">$0.40</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">Endpoint test / deployment verification</td>
-              <td class="num col-founding">$0.50</td>
-              <td class="num">$0.80</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">UACP plan compile</td>
-              <td class="num col-founding">$1.50</td>
-              <td class="num">$2.00</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">UACP governed execution</td>
-              <td class="num col-founding">$3</td>
-              <td class="num">$4</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">UACP artifact generation</td>
-              <td class="num col-founding">$5</td>
-              <td class="num">$7</td>
-              <td class="num">$10</td>
-            </tr>
-            <tr>
-              <td class="event">Signed Playground export</td>
-              <td class="num col-founding">$3</td>
-              <td class="num">$4</td>
-              <td class="num">contact</td>
-            </tr>
-            <tr>
-              <td class="event">BYOK Governance Calls (per 1,000)</td>
-              <td class="num col-founding">$6</td>
-              <td class="num">$8</td>
-              <td class="num">$10</td>
-            </tr>
-            <tr>
-              <td class="event">Managed Governance Calls (per 1,000)</td>
-              <td class="num col-founding">$12</td>
-              <td class="num">$16</td>
-              <td class="num">$20</td>
-            </tr>
-            <tr>
-              <td class="event">Signed Evidence Package</td>
-              <td class="num col-founding">$99</td>
-              <td class="num">$149</td>
-              <td class="num">$199</td>
-            </tr>
-            <tr>
-              <td class="event">Auditor Bundle</td>
-              <td class="num col-founding">$249</td>
-              <td class="num">$349</td>
-              <td class="num">$499</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="access-wrap" aria-label="Playground versus activated workspace">
-        <div class="access-head">
-          <h3>Playground vs Activated Workspace</h3>
-          <span class="eyebrow">Access model &middot; evidence is paywalled</span>
-        </div>
-        <table class="access-table">
-          <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Playground</th>
-              <th>Activated Workspace</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Governed runs</td>
-              <td>Limited evaluation runs in shared/demo context.</td>
-              <td>Production-oriented governed execution in your own workspace.</td>
-            </tr>
-            <tr>
-              <td>Retention</td>
-              <td>Short-lived only; not for compliance recordkeeping.</td>
-              <td>Durable retention under workspace policy and controls.</td>
-            </tr>
-            <tr>
-              <td>Signed artifacts</td>
-              <td><span class="locked-pill">Activation required</span></td>
-              <td>Signed, exportable artifacts for governed runs.</td>
-            </tr>
-            <tr>
-              <td>Evidence packs</td>
-              <td><span class="locked-pill">Activation required</span></td>
-              <td>Generate/export evidence packs for audits, incidents, and procurement.</td>
-            </tr>
-            <tr>
-              <td>Auditor bundles</td>
-              <td><span class="locked-pill">Activation required</span></td>
-              <td>Structured auditor handoff bundles with export controls.</td>
-            </tr>
-            <tr>
-              <td>Bulk export + retention controls</td>
-              <td><span class="locked-pill">Activation required</span></td>
-              <td>Case/time-window export and retention policy management.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="warn-copy">
-        The Playground is for evaluation only and is not suitable for compliance evidence, long-term
-        recordkeeping, or regulatory audit use. Free lets you see governed AI. Paid lets you prove it.
-      </div>
-
-      <p class="section-copy" style="margin-top:24px; font-size:13px; color:var(--muted);">Tools providers monetize through a 12% standard take (8% for preferred partners). Founding providers keep 100% of their first $2,500 GMV. Payouts NET-14.</p>
-
-      <div class="cta-band">
-        <div>
-          <h3>You just watched it work. Now run it on your data.</h3>
-          <p>Free Evaluation - 15 governed runs, no card, no key exposure. Keep every audit artifact you generate.</p>
-        </div>
-        <div style="display:flex; gap:12px;">
-          <a class="cta-primary" href="/signup/">Start Free Evaluation</a>
-          <a class="cta-ghost" href="mailto:founder@veklom.com">Talk to sales</a>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="footer">
-  <div class="container f-inner">
-    <div>
-      <a href="/status.html">Status</a>
-      <a href="/docs/">Docs</a>
-      <a href="/login/#/marketplace">Tools</a>
-      <a href="/legal/terms">Terms</a>
-      <a href="/legal/privacy">Privacy</a>
-      <a href="/login/">Sign In</a>
-    </div>
-    <div>&copy; Veklom &middot; Sovereign Control Node</div>
-  </div>
-</footer>
-
-<script src="/app/auth.js" defer></script>
-</body>
+</script></body>
 </html>

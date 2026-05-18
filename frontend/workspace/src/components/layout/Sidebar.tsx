@@ -11,7 +11,6 @@ import {
   KeyRound,
   LayoutDashboard,
   LineChart,
-  Network,
   Settings2,
   ShieldCheck,
   ShoppingBag,

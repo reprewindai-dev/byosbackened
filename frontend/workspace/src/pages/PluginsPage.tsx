@@ -1,11 +1,10 @@
-import { useInstallPlugin, usePlugins, useTogglePlugin, useUninstallPlugin, useUpdatePluginConfig } from "@/hooks/usePlugins";
+import { usePlugins, useTogglePlugin, useUninstallPlugin, useUpdatePluginConfig } from "@/hooks/usePlugins";
 import { cn } from "@/lib/cn";
-import { Box, Download, ExternalLink, Settings2, Trash2 } from "lucide-react";
+import { Box, Settings2, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 export function PluginsPage() {
   const pluginsQ = usePlugins();
-  const install = useInstallPlugin();
   const uninstall = useUninstallPlugin();
   const toggle = useTogglePlugin();
   const [configuring, setConfiguring] = useState<string | null>(null);
@@ -230,55 +229,7 @@ export function PluginsPage() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* Available */}
-      <section>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-bone">
-          <Box className="h-4 w-4 text-brass" /> Available ({available.length})
-        </h2>
-        {available.length === 0 ? (
-          <div className="frame border-dashed p-6 text-center text-sm text-muted">
-            All plugins are installed.
-          </div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {available.map((plugin) => (
-              <div key={plugin.id} className="frame p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-bone">{plugin.name}</div>
-                    <div className="mt-0.5 text-xs text-muted">
-                      v{plugin.version} · {plugin.author}
-                    </div>
-                  </div>
-                  <span className="v-chip">{plugin.category}</span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-muted">{plugin.description}</p>
-                <div className="mt-3 flex items-center gap-2">
-                  <button
-                    onClick={() => install.mutate(plugin.slug)}
-                    className="flex items-center gap-1 rounded bg-brass/10 px-2.5 py-1 text-xs font-medium text-brass-2 hover:bg-brass/20"
-                  >
-                    <Download className="h-3 w-3" /> Install
-                  </button>
-                  {plugin.marketplace_url && (
-                    <a
-                      href={plugin.marketplace_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-xs text-muted hover:text-bone"
-                    >
-                      <ExternalLink className="h-3 w-3" /> View
-                    </a>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-                    </section>
+      </div>
     </div>
   );
 }

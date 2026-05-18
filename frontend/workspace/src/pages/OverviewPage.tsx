@@ -250,8 +250,6 @@ export function OverviewPage() {
         <KpiCard label="Audit Entries" value={data ? fmtNumber(data.kpi.audit_entries) : "--"} sub={data ? `${data.kpi.audit_verified_pct}% verified` : undefined} />
       </div>
 
-      <CommandBridge data={data} pulse={pulseData} state={state} isLoading={overview.isLoading} isSuperuser={isSuperuser} />
-
       {overview.isError && (
         <div className="command-alert">
           <AlertCircle className="h-4 w-4" />

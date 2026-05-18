@@ -1,511 +1,516 @@
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { ComponentType, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import {
   Activity,
-  AlertTriangle,
-  Archive,
-  BarChart3,
+  AlertCircle,
+  ArrowRight,
+  BadgeCheck,
   Boxes,
-  BrainCircuit,
-  Building2,
+  CheckCircle2,
+  CircleDollarSign,
+  CircuitBoard,
   ClipboardCheck,
-  CreditCard,
+  Cpu,
   FileCheck2,
-  Flame,
   Gauge,
-  GitBranch,
-  Layers3,
+  KeyRound,
   LockKeyhole,
-  PlayCircle,
-  Radar,
-  Route,
-  Search,
-  ServerCog,
+  PackageCheck,
+  PlugZap,
+  RadioTower,
+  RotateCcw,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
+  TerminalSquare,
   Users,
+  WalletCards,
   Workflow,
+  XCircle,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn, fmtNumber, relativeTime } from "@/lib/cn";
+import { cn, fmtCents, fmtNumber } from "@/lib/cn";
 
-type CommandMetric = {
-  metric: string;
-  value: unknown;
-  status: "wired" | "not_wired" | string;
-  detail?: string;
-  needs?: string;
-};
+type CapabilityState = "active" | "needs_review" | "blocked" | "quiet";
 
-type CommandSection = {
-  title: string;
-  metrics?: CommandMetric[];
-  rows?: Record<string, unknown>[];
-  steps?: Record<string, unknown>[];
-};
+interface SafeResult<T = unknown> {
+  ok: boolean;
+  data?: T;
+  error?: string;
+}
 
-type ModuleSection = CommandSection & {
-  key: string;
-  route: string;
-};
+interface ControlSnapshot {
+  overview: SafeResult<Record<string, unknown>>;
+  analytics: SafeResult<Record<string, unknown>>;
+  pipelines: SafeResult<{ items?: unknown[] }>;
+  runs: SafeResult<{ items?: unknown[] }>;
+  deployments: SafeResult<{ items?: unknown[]; total?: number }>;
+  edgeCanary: SafeResult<Record<string, unknown>>;
+  plugins: SafeResult<{ available_plugins?: Array<{ enabled?: boolean }> }>;
+  lockerStatus: SafeResult<Record<string, unknown>>;
+  lockerDashboard: SafeResult<Record<string, unknown>>;
+  wallet: SafeResult<Record<string, unknown>>;
+  usage: SafeResult<Record<string, unknown>>;
+  members: SafeResult<{ items?: unknown[] }>;
+  models: SafeResult<{ models?: unknown[] }>;
+  keys: SafeResult<{ keys?: unknown[] }>;
+}
 
-type CommandCenterPayload = {
-  generated_at: string;
-  window_days: number;
-  redaction: string;
-  workspace_spine: {
-    sovereign_mode: string;
-    policy: string;
-    badges: string[];
+async function safeGet<T>(path: string, params?: Record<string, unknown>): Promise<SafeResult<T>> {
+  try {
+    const response = await api.get<T>(path, { params });
+    return { ok: true, data: response.data };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unavailable";
+    return { ok: false, error: message };
+  }
+}
+
+async function fetchControlSnapshot(): Promise<ControlSnapshot> {
+  const [
+    overview,
+    analytics,
+    pipelines,
+    runs,
+    deployments,
+    edgeCanary,
+    plugins,
+    lockerStatus,
+    lockerDashboard,
+    wallet,
+    usage,
+    members,
+    models,
+    keys,
+  ] = await Promise.all([
+    safeGet<Record<string, unknown>>("/monitoring/overview"),
+    safeGet<Record<string, unknown>>("/workspace/analytics/summary"),
+    safeGet<{ items?: unknown[] }>("/pipelines", { limit: 50 }),
+    safeGet<{ items?: unknown[] }>("/pipelines/runs/recent", { limit: 20 }),
+    safeGet<{ items?: unknown[]; total?: number }>("/deployments"),
+    safeGet<Record<string, unknown>>("/edge/canary/public"),
+    safeGet<{ available_plugins?: Array<{ enabled?: boolean }> }>("/plugins"),
+    safeGet<Record<string, unknown>>("/locker/monitoring/status"),
+    safeGet<Record<string, unknown>>("/locker/security/dashboard"),
+    safeGet<Record<string, unknown>>("/wallet/balance"),
+    safeGet<Record<string, unknown>>("/wallet/stats/usage"),
+    safeGet<{ items?: unknown[] }>("/workspace/members"),
+    safeGet<{ models?: unknown[] }>("/workspace/models"),
+    safeGet<{ keys?: unknown[] }>("/workspace/api-keys"),
+  ]);
+
+  return {
+    overview,
+    analytics,
+    pipelines,
+    runs,
+    deployments,
+    edgeCanary,
+    plugins,
+    lockerStatus,
+    lockerDashboard,
+    wallet,
+    usage,
+    members,
+    models,
+    keys,
   };
-  overview: CommandSection;
-  live_tenants: CommandSection;
-  usage: CommandSection;
-  funnel: CommandSection;
-  verticals: CommandSection;
-  module_intelligence: ModuleSection[];
-  heatmap: CommandSection;
-  founder_tasks: CommandSection;
-  system_health: CommandSection;
-  audit: CommandSection;
-};
+}
 
-const TABS = [
-  "overview",
-  "tenants",
-  "usage",
-  "funnel",
-  "verticals",
-  "modules",
-  "heatmap",
-  "tasks",
-  "health",
-  "audit",
-] as const;
+function countItems(result?: SafeResult<{ items?: unknown[]; total?: number }>): number {
+  if (!result?.ok || !result.data) return 0;
+  if (typeof result.data.total === "number") return result.data.total;
+  return Array.isArray(result.data.items) ? result.data.items.length : 0;
+}
 
-const MODULE_ORDER = [
-  "playground",
-  "gpc",
-  "marketplace",
-  "models",
-  "pipelines",
-  "deployments",
-  "vault",
-  "compliance",
-  "monitoring",
-  "billing",
-  "team_access",
-  "settings_integrations",
-  "github",
-  "risk_trust",
-];
+function countArray<T>(result?: SafeResult<Record<string, T[]>>, key?: string): number {
+  if (!result?.ok || !result.data || !key) return 0;
+  const rows = result.data[key];
+  return Array.isArray(rows) ? rows.length : 0;
+}
 
-const MODULE_ICONS: Record<string, typeof Activity> = {
-  overview: Gauge,
-  playground: PlayCircle,
-  gpc: BrainCircuit,
-  marketplace: Boxes,
-  models: Layers3,
-  pipelines: Workflow,
-  deployments: Route,
-  vault: LockKeyhole,
-  compliance: FileCheck2,
-  monitoring: Activity,
-  billing: CreditCard,
-  team_access: Users,
-  settings_integrations: SlidersHorizontal,
-  github: GitBranch,
-  risk_trust: ShieldCheck,
-};
+function num(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function statusFrom(result: SafeResult | undefined, positive: boolean): CapabilityState {
+  if (!result?.ok) return "needs_review";
+  return positive ? "active" : "quiet";
+}
 
 export function ControlCenterPage() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("overview");
-  const [filter, setFilter] = useState("");
-  const commandQ = useQuery({
-    queryKey: ["admin-command-center"],
-    queryFn: async () => (await api.get<CommandCenterPayload>("/admin/command-center")).data,
-    refetchInterval: 30_000,
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["control-center"],
+    queryFn: fetchControlSnapshot,
+    refetchInterval: 20_000,
   });
-  const data = commandQ.data;
-  const filteredModules = useMemo(() => {
-    const modules = [...(data?.module_intelligence ?? [])].sort(
-      (a, b) => MODULE_ORDER.indexOf(a.key) - MODULE_ORDER.indexOf(b.key),
-    );
-    if (!filter.trim()) return modules;
-    const q = filter.toLowerCase();
-    return modules.filter((section) => `${section.title} ${section.key}`.toLowerCase().includes(q));
-  }, [data?.module_intelligence, filter]);
+
+  const pipelineCount = countItems(data?.pipelines);
+  const recentRunCount = countItems(data?.runs);
+  const pluginCount = data?.plugins.ok ? (data.plugins.data?.available_plugins?.length ?? 0) : 0;
+  const enabledPluginCount = data?.plugins.ok
+    ? (data.plugins.data?.available_plugins ?? []).filter((plugin) => plugin.enabled).length
+    : 0;
+  const modelCount = countArray(data?.models as SafeResult<Record<string, unknown[]>>, "models");
+  const memberCount = countItems(data?.members);
+  const apiKeyCount = countArray(data?.keys as SafeResult<Record<string, unknown[]>>, "keys");
+  const walletBalance =
+    num(data?.wallet.data?.balance_cents) ||
+    num(data?.wallet.data?.available_balance_cents) ||
+    num(data?.wallet.data?.reserve_balance_cents);
+  const spendCents =
+    num(data?.analytics.data?.total_cost_cents) ||
+    num(data?.analytics.data?.spend_cents) ||
+    num(data?.overview.data?.spend_today_cents);
+  const edgeStatus = String(data?.edgeCanary.data?.status ?? (data?.edgeCanary.ok ? "available" : "needs review"));
+  const securityOpen =
+    num(data?.lockerDashboard.data?.open_alerts) ||
+    num(data?.lockerDashboard.data?.open_threats) ||
+    num(data?.lockerStatus.data?.open_alerts);
+
+  const pillars: Pillar[] = [
+    {
+      title: "Runs",
+      path: "/playground",
+      icon: TerminalSquare,
+      state: statusFrom(data?.runs, recentRunCount > 0),
+      value: fmtNumber(recentRunCount),
+      label: "recent governed executions",
+      body: "Every run should resolve to route, model, policy, cost, and audit proof.",
+      proof: ["route decision", "reserve impact", "audit hash"],
+    },
+    {
+      title: "Pipelines",
+      path: "/pipelines",
+      icon: Workflow,
+      state: statusFrom(data?.pipelines, pipelineCount > 0),
+      value: fmtNumber(pipelineCount),
+      label: "versioned workflows",
+      body: "Build controlled workflows, execute them, inspect runs, and preserve versions.",
+      proof: ["builder", "run history", "versions"],
+    },
+    {
+      title: "Edge",
+      path: "/monitoring",
+      icon: RadioTower,
+      state: data?.edgeCanary.ok ? "active" : "needs_review",
+      value: edgeStatus,
+      label: "SNMP / Modbus / webhook control",
+      body: "Legacy infrastructure signals become governed decisions without replacing existing systems.",
+      proof: ["SNMP proof", "protocol canary", "protected customer routes"],
+    },
+    {
+      title: "Optimization",
+      path: "/models",
+      icon: Sparkles,
+      state: statusFrom(data?.models, modelCount > 0),
+      value: fmtNumber(modelCount),
+      label: "models under policy",
+      body: "Cost, quality, routing, and savings become operator-visible controls.",
+      proof: ["cost prediction", "quality prediction", "routing selection"],
+    },
+    {
+      title: "Compliance",
+      path: "/compliance",
+      icon: FileCheck2,
+      state: data?.analytics.ok || data?.overview.ok ? "active" : "needs_review",
+      value: "audit-ready",
+      label: "evidence access by tier",
+      body: "Audit can always be recorded; premium access controls who can view/export evidence.",
+      proof: ["explainability", "PII events", "export packs"],
+    },
+    {
+      title: "Security",
+      path: "/monitoring",
+      icon: ShieldCheck,
+      state: data?.lockerStatus.ok || data?.lockerDashboard.ok ? (securityOpen > 0 ? "needs_review" : "active") : "needs_review",
+      value: securityOpen > 0 ? fmtNumber(securityOpen) : "clear",
+      label: securityOpen > 0 ? "open security items" : "Locker Sphere embedded",
+      body: "Locker Sphere protects marketplace assets, workspace operations, and deployed controls.",
+      proof: ["threats", "controls", "monitoring"],
+    },
+    {
+      title: "Billing",
+      path: "/billing",
+      icon: WalletCards,
+      state: data?.wallet.ok || data?.usage.ok ? "active" : "needs_review",
+      value: walletBalance ? fmtCents(walletBalance) : spendCents ? fmtCents(spendCents) : "reserve",
+      label: walletBalance ? "available balance" : "run usage control",
+      body: "Commercial usage should be framed as governed runs, protocol reads, evidence, and reserve debits.",
+      proof: ["reserve", "run usage", "allocation"],
+    },
+    {
+      title: "Admin",
+      path: "/team",
+      icon: Users,
+      state: data?.members.ok || data?.keys.ok ? "active" : "needs_review",
+      value: `${fmtNumber(memberCount)} / ${fmtNumber(apiKeyCount)}`,
+      label: "members / API keys",
+      body: "Members, keys, models, deployments, and plugins belong in one operator lifecycle.",
+      proof: ["members", "keys", "models"],
+    },
+  ];
 
   return (
-    <div>
-      <header className="mb-6 flex flex-col justify-between gap-4 border-b border-rule pb-6 xl:flex-row xl:items-end">
-        <div>
-          <div className="text-eyebrow">Founder / Command Center</div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.035em] text-bone">Internal operating intelligence</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-bone-2">
-            Superuser-only view of tenant activity, module usage, conversion signals, risk posture, and founder next actions.
-            It mirrors the real Veklom workspace modules and redacts raw prompts/repo contents by default.
+    <div className="mx-auto w-full max-w-[1440px]">
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-3xl">
+          <div className="text-eyebrow">Control Center</div>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-bone md:text-4xl">
+            One operating surface for every governed run.
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            Veklom connects execution, edge protocols, security, compliance, billing, and extensions so operators can
+            see what is running, what is protected, what costs money, and what needs action.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <StatusChip tone="ok">superuser only</StatusChip>
-            <StatusChip tone="brass">MFA protected</StatusChip>
-            <StatusChip tone="ok">{data?.workspace_spine.sovereign_mode ?? "ON-PREM"}</StatusChip>
-            {(data?.workspace_spine.badges ?? ["Hetzner", "Fallback", "Tenant-scoped"]).map((badge) => (
-              <StatusChip key={badge}>{badge}</StatusChip>
-            ))}
-          </div>
         </div>
-        <div className="frame w-full p-4 xl:max-w-xl">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-eyebrow">Locked tenant spine</div>
-              <div className="mt-2 text-sm font-semibold text-bone">Overview Center / Playground / GPC</div>
-              <div className="mt-1 text-xs leading-5 text-muted">
-                {data?.workspace_spine.policy ??
-                  "Hetzner-first policy evaluation. Approved fallback only when tenant rules allow it."}
-              </div>
-            </div>
-            <ShieldCheck className="h-5 w-5 text-moss" />
+        <div className="frame min-w-[280px] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-eyebrow">Operating doctrine</span>
+            <ShieldCheck className="h-4 w-4 text-moss" />
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-muted">
-            <Field label="generated" value={data?.generated_at ? relativeTime(data.generated_at) : commandQ.isLoading ? "loading" : "unavailable"} />
-            <Field label="window" value={`${data?.window_days ?? 14}d`} />
-            <Field label="access log" value="security_audit_logs" />
-            <Field label="redaction" value="default on" />
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            <ControlFact label="Audit posture" value="recorded" ok />
+            <ControlFact label="Evidence access" value="tier gated" ok />
+            <ControlFact label="Protocol access" value="protected" ok />
+            <ControlFact label="Marketplace trust" value="verified guidance" ok />
           </div>
         </div>
       </header>
 
-      {commandQ.isError && (
+      {isError && (
         <div className="frame mb-4 flex items-start gap-3 border-crimson/40 bg-crimson/5 p-4 text-sm text-crimson">
-          <AlertTriangle className="mt-0.5 h-4 w-4" />
+          <AlertCircle className="mt-0.5 h-4 w-4" />
           <div>
-            <div className="font-semibold">Command Center unavailable</div>
-            <div className="text-crimson/80">Backend returned an error. Normal tenants remain outside this route.</div>
+            <div className="font-semibold">Control Center snapshot failed</div>
+            <div className="mt-1 text-xs opacity-80">The page remains available; individual modules will show review states.</div>
           </div>
         </div>
       )}
 
-      <nav className="frame mb-4 flex flex-wrap gap-1 p-1">
-        {TABS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setTab(item)}
-            className={cn(
-              "rounded-lg px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted transition",
-              tab === item ? "bg-brass/15 text-brass-2" : "hover:bg-white/[0.04] hover:text-bone",
-            )}
-          >
-            {item.replace("_", " ")}
-          </button>
-        ))}
-      </nav>
-
-      {tab === "overview" && (
-        <>
-          <MetricGrid metrics={data?.overview.metrics} loading={commandQ.isLoading} />
-          <div className="mt-4 grid grid-cols-12 gap-4">
-            <section className="frame col-span-12 p-4 xl:col-span-7">
-              <PanelTitle icon={Radar} title="Commercial heat" subtitle="Evaluation and buying-intent accounts" />
-              <HeatRows rows={data?.heatmap.rows?.slice(0, 8)} />
-            </section>
-            <section className="frame col-span-12 p-4 xl:col-span-5">
-              <PanelTitle icon={Sparkles} title="Founder tasks" subtitle="Generated from real usage signals" />
-              <TaskRows rows={data?.founder_tasks.rows?.slice(0, 8)} />
-            </section>
-          </div>
-        </>
-      )}
-
-      {tab === "tenants" && (
-        <section className="frame overflow-hidden">
-          <PanelTitle className="p-4" icon={Building2} title="Live Tenants" subtitle="Workspace activity from active sessions and telemetry" />
-          <DataTable rows={data?.live_tenants.rows} columns={["workspace_name", "tenant", "industry", "current_page", "last_action", "plan", "github_connected", "mfa_status", "byos_private_runtime_status"]} />
-        </section>
-      )}
-
-      {tab === "usage" && <SectionMetrics section={data?.usage} icon={BarChart3} />}
-      {tab === "funnel" && <FunnelSection section={data?.funnel} />}
-      {tab === "verticals" && (
-        <section className="frame overflow-hidden">
-          <PanelTitle className="p-4" icon={Boxes} title="Verticals" subtitle="Industry-specific Playground/GPC performance" />
-          <DataTable rows={data?.verticals.rows} columns={["industry", "workspaces", "gpc_handoff_rate_pct", "average_session_duration_min", "conversion_rate_pct"]} />
-        </section>
-      )}
-      {tab === "modules" && (
-        <>
-          <div className="frame mb-4 flex items-center gap-3 p-3">
-            <Search className="h-4 w-4 text-muted" />
-            <input
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              className="w-full bg-transparent text-sm text-bone outline-none placeholder:text-muted"
-              placeholder="Filter module intelligence..."
-            />
-          </div>
-          <div className="grid grid-cols-12 gap-4">
-            {filteredModules.map((section) => (
-              <ModuleCard key={section.key} section={section} />
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-8">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {pillars.map((pillar) => (
+              <PillarCard key={pillar.title} pillar={pillar} loading={isLoading} />
             ))}
           </div>
-        </>
-      )}
-      {tab === "heatmap" && (
-        <section className="frame overflow-hidden">
-          <PanelTitle className="p-4" icon={Flame} title="Customer Heat Map" subtitle="Cold, curious, active, evaluation-ready, commercially serious, at-risk" />
-          <DataTable rows={data?.heatmap.rows} columns={["workspace_name", "tenant", "industry", "plan", "status", "score", "github_connected", "paid"]} />
-        </section>
-      )}
-      {tab === "tasks" && (
-        <section className="frame p-4">
-          <PanelTitle icon={ClipboardCheck} title="Founder Tasks" subtitle="What to do next based on buying intent, gaps, and risk" />
-          <TaskRows rows={data?.founder_tasks.rows} />
-        </section>
-      )}
-      {tab === "health" && <SectionMetrics section={data?.system_health} icon={ServerCog} />}
-      {tab === "audit" && (
-        <section className="frame overflow-hidden">
-          <PanelTitle className="p-4" icon={Archive} title="Audit Log" subtitle="Superuser actions, tenant admin actions, MFA/GitHub/billing/vault/evidence events" />
-          <DataTable rows={data?.audit.rows} columns={["created_at", "workspace", "event_type", "event_category", "success", "user_id"]} />
-        </section>
-      )}
-    </div>
-  );
-}
-
-function MetricGrid({ metrics, loading }: { metrics?: CommandMetric[]; loading?: boolean }) {
-  const rows = metrics ?? [];
-  return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      {(loading ? Array.from({ length: 10 }) : rows).map((metric, index) => (
-        <div key={index} className="frame min-h-[112px] p-4">
-          {loading ? (
-            <div className="h-full animate-pulse rounded-lg bg-white/[0.03]" />
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-eyebrow">{(metric as CommandMetric).metric}</div>
-                <StatusChip tone={(metric as CommandMetric).status === "not_wired" ? "warn" : "ok"}>
-                  {(metric as CommandMetric).status}
-                </StatusChip>
-              </div>
-              <div className="mt-4 break-words font-mono text-2xl font-semibold text-bone">{formatValue((metric as CommandMetric).value)}</div>
-              {((metric as CommandMetric).detail || (metric as CommandMetric).needs) && (
-                <div className="mt-2 text-xs leading-5 text-muted">{(metric as CommandMetric).detail ?? (metric as CommandMetric).needs}</div>
-              )}
-            </>
-          )}
         </div>
-      ))}
-    </div>
-  );
-}
-
-function SectionMetrics({ section, icon: Icon }: { section?: CommandSection; icon: typeof Activity }) {
-  return (
-    <section>
-      <PanelTitle className="mb-3" icon={Icon} title={section?.title ?? "Section"} subtitle="Backend-derived metrics only; missing signals are labeled not wired" />
-      <MetricGrid metrics={section?.metrics} />
-    </section>
-  );
-}
-
-function ModuleCard({ section }: { section: ModuleSection }) {
-  const Icon = MODULE_ICONS[section.key] ?? Activity;
-  const notWired = (section.metrics ?? []).filter((metric) => metric.status === "not_wired").length;
-  return (
-    <section className="frame col-span-12 p-4 md:col-span-6 xl:col-span-4">
-      <PanelTitle icon={Icon} title={section.title} subtitle={section.route} />
-      <div className="mt-4 space-y-2">
-        {(section.metrics ?? []).map((metric) => (
-          <MetricLine key={metric.metric} metric={metric} />
-        ))}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <StatusChip tone={notWired ? "warn" : "ok"}>{notWired ? `${notWired} not wired` : "wired"}</StatusChip>
-        <StatusChip>module mirrored</StatusChip>
-      </div>
-    </section>
-  );
-}
-
-function FunnelSection({ section }: { section?: CommandSection }) {
-  const steps = section?.steps ?? [];
-  return (
-    <section className="frame overflow-hidden">
-      <PanelTitle className="p-4" icon={Route} title="Funnel" subtitle="visit -> signup -> Playground -> GPC -> deployment -> billing -> paid/reserve" />
-      <div className="grid gap-px bg-rule md:grid-cols-2 xl:grid-cols-3">
-        {steps.map((step, index) => (
-          <div key={String(step.key ?? index)} className="bg-ink-2 p-4">
-            <div className="text-eyebrow">{index + 1}. {String(step.label ?? step.key)}</div>
-            <div className="mt-3 font-mono text-3xl font-semibold text-bone">{formatValue(step.value)}</div>
-            <div className="mt-2 text-xs text-muted">
-              {step.conversion_from_prior_pct == null ? "first step" : `${formatValue(step.conversion_from_prior_pct)}% from prior`}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function HeatRows({ rows }: { rows?: Record<string, unknown>[] }) {
-  if (!rows?.length) return <EmptyState text="No workspace heat-map rows yet." />;
-  return (
-    <div className="mt-4 space-y-2">
-      {rows.map((row) => (
-        <div key={String(row.workspace_id)} className="rounded-lg border border-rule bg-ink-1/80 p-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="font-semibold text-bone">{String(row.workspace_name)}</div>
-              <div className="mt-1 text-xs text-muted">{String(row.industry)} / {String(row.tenant)}</div>
-            </div>
-            <StatusChip tone={heatTone(String(row.status))}>{String(row.status).replace("_", " ")}</StatusChip>
-          </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-            <div className="h-full rounded-full bg-brass" style={{ width: `${Math.min(Number(row.score ?? 0), 100)}%` }} />
-          </div>
+        <div className="space-y-4 xl:col-span-4">
+          <VerifiedPanel pluginCount={pluginCount} enabledPluginCount={enabledPluginCount} pluginsOk={Boolean(data?.plugins.ok)} />
+          <OperatorPath />
+          <AuditAccessPolicy />
         </div>
-      ))}
+      </section>
     </div>
   );
 }
 
-function TaskRows({ rows }: { rows?: Record<string, unknown>[] }) {
-  if (!rows?.length) return <EmptyState text="No founder tasks generated from current signals." />;
-  return (
-    <div className="mt-4 space-y-2">
-      {rows.map((row, index) => (
-        <div key={index} className="rounded-lg border border-rule bg-ink-1/80 p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="font-semibold text-bone">{String(row.action)}</div>
-              <div className="mt-1 text-xs leading-5 text-muted">{String(row.reason)}</div>
-            </div>
-            <StatusChip tone={String(row.priority) === "high" ? "err" : "warn"}>{String(row.priority)}</StatusChip>
-          </div>
-          <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{String(row.workspace)}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function DataTable({ rows, columns }: { rows?: Record<string, unknown>[]; columns: string[] }) {
-  if (!rows?.length) return <EmptyState text="No backend rows returned for this section." />;
-  return (
-    <div className="overflow-auto">
-      <table className="w-full min-w-[860px] text-left text-sm">
-        <thead className="border-y border-rule bg-white/[0.02] text-eyebrow">
-          <tr>{columns.map((column) => <th key={column} className="px-4 py-3">{column.replaceAll("_", " ")}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y divide-rule">
-          {rows.map((row, index) => (
-            <tr key={index} className="hover:bg-white/[0.025]">
-              {columns.map((column) => (
-                <td key={column} className="max-w-[260px] truncate px-4 py-3 text-bone-2">
-                  {column.endsWith("_at") && typeof row[column] === "string" ? relativeTime(String(row[column])) : formatValue(row[column])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function PanelTitle({
-  icon: Icon,
-  title,
-  subtitle,
-  className,
-}: {
-  icon: typeof Activity;
+interface Pillar {
   title: string;
-  subtitle?: string;
-  className?: string;
-}) {
+  path: string;
+  icon: ComponentType<{ className?: string }>;
+  state: CapabilityState;
+  value: string;
+  label: string;
+  body: string;
+  proof: string[];
+}
+
+function PillarCard({ pillar, loading }: { pillar: Pillar; loading: boolean }) {
+  const Icon = pillar.icon;
   return (
-    <div className={cn("flex items-start justify-between gap-3", className)}>
-      <div>
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-brass" />
-          <h2 className="text-lg font-semibold text-bone">{title}</h2>
+    <Link to={pillar.path} className="frame group block p-4 transition hover:border-brass/40 hover:bg-white/[0.025]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rule-2 bg-white/[0.025] text-brass-2">
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-base font-semibold text-bone">{pillar.title}</h2>
+              <StateChip state={pillar.state} />
+            </div>
+            <div className="mt-1 text-xs text-muted">{pillar.label}</div>
+          </div>
         </div>
-        {subtitle && <p className="mt-1 text-xs leading-5 text-muted">{subtitle}</p>}
+        <ArrowRight className="mt-1 h-4 w-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-brass-2" />
       </div>
-    </div>
+
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <div>
+          <div className={cn("font-mono text-2xl font-semibold text-bone", loading && "animate-pulse text-muted")}>
+            {loading ? "..." : pillar.value}
+          </div>
+          <p className="mt-2 text-sm leading-5 text-muted">{pillar.body}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {pillar.proof.map((item) => (
+          <span key={item} className="v-chip text-[10px]">
+            {item}
+          </span>
+        ))}
+      </div>
+    </Link>
   );
 }
 
-function MetricLine({ metric }: { metric: CommandMetric }) {
+function StateChip({ state }: { state: CapabilityState }) {
+  const config: Record<CapabilityState, { label: string; className: string; icon: ComponentType<{ className?: string }> }> = {
+    active: { label: "active", className: "v-chip-ok", icon: CheckCircle2 },
+    needs_review: { label: "review", className: "v-chip-warn", icon: AlertCircle },
+    blocked: { label: "blocked", className: "v-chip-err", icon: XCircle },
+    quiet: { label: "ready", className: "v-chip-brass", icon: Activity },
+  };
+  const item = config[state];
+  const Icon = item.icon;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-rule bg-ink-1/70 px-3 py-2">
-      <div>
-        <div className="text-xs text-bone-2">{metric.metric}</div>
-        {(metric.detail || metric.needs) && <div className="mt-0.5 text-[10px] text-muted">{metric.detail ?? metric.needs}</div>}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="font-mono text-sm text-bone">{formatValue(metric.value)}</span>
-        <StatusChip tone={metric.status === "not_wired" ? "warn" : "ok"}>{metric.status}</StatusChip>
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-rule bg-ink-1 px-3 py-2">
-      <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">{label}</div>
-      <div className="mt-1 truncate text-xs text-bone">{value}</div>
-    </div>
-  );
-}
-
-function StatusChip({ children, tone = "neutral" }: { children: string | number; tone?: "ok" | "warn" | "err" | "brass" | "neutral" }) {
-  return (
-    <span
-      className={cn(
-        "v-chip whitespace-nowrap px-2 py-0.5 text-[9px]",
-        tone === "ok" && "v-chip-ok",
-        tone === "warn" && "v-chip-warn",
-        tone === "err" && "v-chip-err",
-        tone === "brass" && "v-chip-brass",
-      )}
-    >
-      {children}
+    <span className={cn("v-chip px-2 py-0.5 text-[9px]", item.className)}>
+      <Icon className="h-3 w-3" />
+      {item.label}
     </span>
   );
 }
 
-function EmptyState({ text }: { text: string }) {
+function VerifiedPanel({
+  pluginCount,
+  enabledPluginCount,
+  pluginsOk,
+}: {
+  pluginCount: number;
+  enabledPluginCount: number;
+  pluginsOk: boolean;
+}) {
+  const checks = [
+    { label: "Plugin docs", icon: ClipboardCheck, state: pluginsOk ? "active" : "needs_review" },
+    { label: "Enable / disable", icon: PlugZap, state: pluginsOk ? "active" : "needs_review" },
+    { label: "Validation advice", icon: BadgeCheck, state: "active" },
+    { label: "Install flow", icon: PackageCheck, state: "needs_review" },
+  ] as const;
+
   return (
-    <div className="rounded-lg border border-dashed border-rule bg-white/[0.02] px-4 py-8 text-center text-sm text-muted">
-      {text}
+    <section className="frame p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-eyebrow">Extension System</div>
+          <h2 className="mt-1 text-lg font-semibold text-bone">Veklom Verified guidance</h2>
+        </div>
+        <Boxes className="h-5 w-5 text-brass-2" />
+      </div>
+      <p className="mt-3 text-sm leading-5 text-muted">
+        This is not a legal certification. It is a machine-readable trust result showing whether an asset passed the
+        Veklom checks needed for marketplace confidence.
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <ControlFact label="Available" value={fmtNumber(pluginCount)} ok={pluginsOk} />
+        <ControlFact label="Enabled" value={fmtNumber(enabledPluginCount)} ok={pluginsOk} />
+      </div>
+      <div className="mt-4 space-y-2">
+        {checks.map((check) => {
+          const Icon = check.icon;
+          return (
+            <div key={check.label} className="flex items-center justify-between rounded-lg border border-rule bg-white/[0.015] px-3 py-2">
+              <span className="flex items-center gap-2 text-sm text-bone-2">
+                <Icon className="h-4 w-4 text-brass-2" />
+                {check.label}
+              </span>
+              <StateChip state={check.state} />
+            </div>
+          );
+        })}
+      </div>
+      <Link to="/marketplace" className="v-btn-ghost mt-4 w-full">
+        Open marketplace trust loop
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    </section>
+  );
+}
+
+function OperatorPath() {
+  const steps = [
+    { label: "Connect", detail: "API key, webhook, SNMP, Modbus", icon: KeyRound },
+    { label: "Control", detail: "Policy, privacy, Locker Sphere", icon: LockKeyhole },
+    { label: "Execute", detail: "Run, pipeline, model route", icon: CircuitBoard },
+    { label: "Prove", detail: "Audit, evidence, cost trace", icon: FileCheck2 },
+  ];
+  return (
+    <section className="frame p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-eyebrow">First-week operator path</div>
+          <h2 className="mt-1 text-lg font-semibold text-bone">Everything has a place</h2>
+        </div>
+        <Gauge className="h-5 w-5 text-moss" />
+      </div>
+      <div className="mt-4 space-y-3">
+        {steps.map((step, index) => {
+          const Icon = step.icon;
+          return (
+            <div key={step.label} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-rule-2 bg-white/[0.02] text-bone">
+                  <Icon className="h-4 w-4" />
+                </div>
+                {index < steps.length - 1 && <div className="h-5 w-px bg-rule" />}
+              </div>
+              <div className="pb-2">
+                <div className="text-sm font-semibold text-bone">{step.label}</div>
+                <div className="mt-0.5 text-xs text-muted">{step.detail}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function AuditAccessPolicy() {
+  return (
+    <section className="frame p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-eyebrow">Premium audit control</div>
+          <h2 className="mt-1 text-lg font-semibold text-bone">Record always, access by tier</h2>
+        </div>
+        <RotateCcw className="h-5 w-5 text-electric" />
+      </div>
+      <p className="mt-3 text-sm leading-5 text-muted">
+        Veklom can keep the audit trail available for governance while making evidence exports, auditor bundles, and
+        deep replay premium-gated features.
+      </p>
+      <div className="mt-4 grid grid-cols-1 gap-2">
+        <AuditRow icon={Cpu} label="Run telemetry" value="captured" />
+        <AuditRow icon={CircleDollarSign} label="Run usage" value="reserve-linked" />
+        <AuditRow icon={ShieldCheck} label="Security events" value="Locker Sphere" />
+      </div>
+    </section>
+  );
+}
+
+function AuditRow({ icon: Icon, label, value }: { icon: ComponentType<{ className?: string }>; label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between rounded-lg border border-rule bg-white/[0.015] px-3 py-2">
+      <span className="flex items-center gap-2 text-sm text-bone-2">
+        <Icon className="h-4 w-4 text-electric" />
+        {label}
+      </span>
+      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{value}</span>
     </div>
   );
 }
 
-function heatTone(status: string): "ok" | "warn" | "err" | "brass" | "neutral" {
-  if (status === "commercially_serious" || status === "evaluation_ready") return "ok";
-  if (status === "active") return "brass";
-  if (status === "at_risk") return "err";
-  if (status === "curious") return "warn";
-  return "neutral";
-}
-
-function formatValue(value: unknown): string {
-  if (value == null) return "-";
-  if (typeof value === "boolean") return value ? "yes" : "no";
-  if (typeof value === "number") return Number.isInteger(value) ? fmtNumber(value) : value.toFixed(2);
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.length ? value.map((item) => formatValue(item)).join(", ") : "-";
-  if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).slice(0, 3);
-    return entries.map(([key, val]) => `${key}:${formatValue(val)}`).join(" / ");
-  }
-  return String(value);
+function ControlFact({ label, value, ok }: { label: string; value: ReactNode; ok?: boolean }) {
+  return (
+    <div className="rounded-lg border border-rule bg-white/[0.015] px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{label}</span>
+        {ok ? <CheckCircle2 className="h-3.5 w-3.5 text-moss" /> : <AlertCircle className="h-3.5 w-3.5 text-amber" />}
+      </div>
+      <div className="mt-1 truncate text-sm font-semibold text-bone">{value}</div>
+    </div>
+  );
 }

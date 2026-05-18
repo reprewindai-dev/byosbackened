@@ -8,17 +8,26 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const status = useAuthStore((s) => s.status);
   const location = useLocation();
+  const isCommandCenter = location.pathname === "/overview";
 
   if (status === "idle") {
     return (
       <div className="flex h-screen items-center justify-center text-muted">
-        <div className="animate-pulse font-mono text-[11px] uppercase tracking-widest">Loading workspace...</div>
+        <div className="animate-pulse font-mono text-[11px] uppercase tracking-widest">Loading workspace…</div>
       </div>
     );
   }
 
   if (status === "unauthenticated") {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (isCommandCenter) {
+    return (
+      <main className="command-center-stage">
+        <Outlet />
+      </main>
+    );
   }
 
   return (

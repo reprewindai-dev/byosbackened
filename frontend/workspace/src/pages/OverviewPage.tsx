@@ -15,17 +15,13 @@ import {
   Hash,
   Landmark,
   Layers3,
-  LineChart,
   Network,
   OctagonAlert,
   RadioTower,
   Scale,
   ShieldCheck,
-  ShoppingBag,
   Split,
-  TerminalSquare,
   Vote,
-  WalletCards,
   Workflow,
 } from "lucide-react";
 import { Sparkline } from "@/components/overview/Sparkline";
@@ -230,7 +226,6 @@ export function OverviewPage() {
   const data = overview.data;
   const pulseData = pulse.data ?? null;
   const state = data ? deriveInstitutionalState(data, pulseData) : null;
-  const isSuperuser = Boolean(user?.is_superuser);
 
   return (
     <div className="command-wall">
@@ -260,34 +255,26 @@ export function OverviewPage() {
       {overview.isError && (
         <div className="command-alert">
           <AlertCircle className="h-4 w-4" />
-          <span>{(overview.error as Error)?.message ?? "Unable to load overview telemetry"}</span>
+          <span>{(overview.error as Error)?.message ?? "Unable to load command center telemetry"}</span>
         </div>
       )}
 
-      <SurfaceMap data={data} pulse={pulseData} state={state} isSuperuser={isSuperuser} />
+      <ScopeRail isSuperuser={Boolean(user?.is_superuser)} />
 
       <section className="sv-chamber">
         <SectionTitle
-          eyebrow={isSuperuser ? "Hello, Silicon Valley" : "Workspace posture"}
-          title={isSuperuser ? "Institutional consciousness" : "Governed workspace overview"}
-          text={
-            isSuperuser
-              ? "Strategic posture, route integrity, memory continuity, and unresolved pressure from live control-plane telemetry."
-              : "Tenant-scoped telemetry for routes, runs, models, reserve usage, evidence, and operational health."
-          }
+          eyebrow="Hello, Silicon Valley"
+          title="Institutional consciousness"
+          text="Strategic posture, route integrity, memory continuity, and unresolved pressure from live control-plane telemetry."
         />
-        <SiliconValleyWall data={data} pulse={pulseData} state={state} isLoading={overview.isLoading} isSuperuser={isSuperuser} />
+        <SiliconValleyWall data={data} pulse={pulseData} state={state} isLoading={overview.isLoading} />
       </section>
 
       <section className="sunnyvale-floor">
         <SectionTitle
-          eyebrow={isSuperuser ? "Hello, Sunnyvale" : "Workspace activity"}
+          eyebrow="Hello, Sunnyvale"
           title="Operational execution"
-          text={
-            isSuperuser
-              ? "Agent runs, committee decisions, intervention requests, blocked workflows, evidence, and execution traces."
-              : "Runs, endpoint activity, policy outcomes, evidence, routes, and execution traces for this workspace."
-          }
+          text="Agent runs, committee decisions, intervention requests, blocked workflows, evidence, and execution traces."
         />
         <SunnyvaleFloor data={data} state={state} isLoading={overview.isLoading} />
       </section>
@@ -299,208 +286,29 @@ export function OverviewPage() {
 
 
 
-function CommandBridge({
-  data,
-  pulse,
-  state,
-  isLoading,
-  isSuperuser,
-}: {
-  data?: OverviewPayload;
-  pulse: PlatformPulse | null;
-  state: InstitutionalState | null;
-  isLoading: boolean;
-  isSuperuser: boolean;
-}) {
-  const primarySignal = isLoading
-    ? "Synchronizing live spine"
-    : state?.posture ?? "Awaiting live signal";
-  const actions = [
-    {
-      label: "Run governed decision",
-      detail: "Execute through policy, route, reserve, and audit.",
-      to: "/playground",
-      icon: TerminalSquare,
-      value: `${fmtNumber(data?.recent_runs.length ?? 0)} traces`,
-    },
-    {
-      label: "Inspect live pressure",
-      detail: "Open telemetry, latency, routing, alerts, and proof.",
-      to: "/monitoring",
-      icon: LineChart,
-      value: data ? `${data.kpi.p50_latency_ms}ms p50` : "no signal",
-    },
-    {
-      label: "Build marketplace asset",
-      detail: "Move from public pain to governed Veklom-native tools.",
-      to: "/marketplace",
-      icon: ShoppingBag,
-      value: pulse ? `${pulse.active_listings.total} listings` : "catalog",
-    },
-    {
-      label: "Tune reserve posture",
-      detail: "Review spend, burn rate, billing, and operating reserve.",
-      to: "/billing",
-      icon: WalletCards,
-      value: data ? fmtCents(data.spend.spend_cents) : "$0.00",
-    },
-  ];
-
+function ScopeRail({ isSuperuser }: { isSuperuser: boolean }) {
+  const superuser = ["Silicon Valley", "Global UACP", "Global Agents", "Archives", "Tenants", "Risk", "Marketplace", "Billing", "Backend Deployments"];
+  const tenant = ["Sunnyvale", "My Runs", "My Agents", "My Evidence", "My Routes", "My Usage", "My Tasks", "My Marketplace"];
+  const enterprise = ["Own deployment", "Command shell", "Policies", "Agents", "Archives"];
   return (
-    <section className="command-bridge" aria-label="Live command bridge">
-      <div className="bridge-prime">
-        <span>{isSuperuser ? "Live owner command bridge" : "Live workspace overview"}</span>
-        <h2>{primarySignal}</h2>
-        <p>
-          {isSuperuser
-            ? "This overview is the control surface: institutional telemetry, execution lanes, evidence lineage, and the operating actions that move the system."
-            : "This overview is tenant-scoped: governed runs, routing, evidence, billing posture, and the next useful workspace action."}
-        </p>
-        <div className="bridge-pulse">
-          <i />
-          <b>{state ? `${state.systemCoherence}% coherence` : "coherence pending"}</b>
-          <small>{data ? `${fmtNumber(data.kpi.audit_entries)} audit entries / ${fmtNumber(data.kpi.active_models)} active models` : "waiting for backend telemetry"}</small>
-        </div>
-      </div>
-      <div className="bridge-actions">
-        {actions.map((action) => (
-          <a key={action.to} href={action.to} className="bridge-action">
-            <action.icon className="h-4 w-4" />
-            <span>{action.label}</span>
-            <b>{action.value}</b>
-            <small>{action.detail}</small>
-            <ArrowRight className="bridge-arrow h-3.5 w-3.5" />
-          </a>
-        ))}
-      </div>
-    </section>
+    <nav className="scope-rail" aria-label="Command center scope">
+      <ScopeGroup title={isSuperuser ? "Veklom Superuser" : "Superuser scope"} items={superuser} active={isSuperuser ? "Silicon Valley" : undefined} locked={!isSuperuser} />
+      <ScopeGroup title="Tenant User" items={tenant} active="Sunnyvale" />
+      <ScopeGroup title="Enterprise Deployment" items={enterprise} active={undefined} />
+    </nav>
   );
 }
 
-function SurfaceMap({
-  data,
-  pulse,
-  state,
-  isSuperuser,
-}: {
-  data?: OverviewPayload;
-  pulse: PlatformPulse | null;
-  state: InstitutionalState | null;
-  isSuperuser: boolean;
-}) {
-  const surfaces = isSuperuser
-    ? [
-        {
-          title: "Deterministic Engine",
-          label: "Public narrative",
-          value: state ? `${state.convergencePressure}% pressure` : "story layer",
-          detail: "Intent, doctrine, and the reason governed autonomy matters.",
-          tone: "neutral",
-          to: "/control-center",
-        },
-        {
-          title: "Silicon Valley",
-          label: "Strategic governance",
-          value: state ? `${state.systemCoherence}% coherence` : "syncing",
-          detail: "UACP posture, policy stability, escalation pressure, and route authority.",
-          tone: state?.tone ?? "neutral",
-          to: "/overview",
-        },
-        {
-          title: "Sunnyvale",
-          label: "Execution floor",
-          value: `${fmtNumber(data?.recent_runs.length ?? 0)} runs`,
-          detail: "Agents, queues, workflows, tools, blocked jobs, and intervention paths.",
-          tone: data?.recent_runs.length ? "stable" : "neutral",
-          to: "/playground",
-        },
-        {
-          title: "Archives",
-          label: "Memory spine",
-          value: `${fmtNumber(data?.audit_trail.length ?? data?.kpi.audit_entries ?? 0)} records`,
-          detail: "Replayable judgment, evidence ledger, provenance, and institutional continuity.",
-          tone: data?.audit_trail.length ? "stable" : "watch",
-          to: "/compliance",
-        },
-        {
-          title: "Marketplace",
-          label: "Asset factory",
-          value: pulse ? `${pulse.active_listings.total} live` : "Builder lane",
-          detail: "Sovereign Builder Agents convert public pain into governed sellable tools.",
-          tone: "neutral",
-          to: "/marketplace",
-        },
-        {
-          title: "Control room",
-          label: "Tuning",
-          value: data ? `${data.routing.primary_util_pct}% primary` : "no signal",
-          detail: "Models, billing, settings, routes, and operational spine controls.",
-          tone: "stable",
-          to: "/settings",
-        },
-      ]
-    : [
-        {
-          title: "Overview Center",
-          label: "Workspace status",
-          value: state ? `${state.systemCoherence}% health` : "syncing",
-          detail: "Tenant-scoped health, runs, route posture, reserve usage, and evidence state.",
-          tone: state?.tone ?? "neutral",
-          to: "/overview",
-        },
-        {
-          title: "Playground",
-          label: "Prompt test",
-          value: `${fmtNumber(data?.recent_runs.length ?? 0)} runs`,
-          detail: "Run prompts, compare available models, save useful tests into pipelines.",
-          tone: data?.recent_runs.length ? "stable" : "neutral",
-          to: "/playground",
-        },
-        {
-          title: "Pipelines",
-          label: "Workflow builder",
-          value: `${fmtNumber(data?.policy_events.length ?? 0)} events`,
-          detail: "Build, test, prove, and deploy governed workflows.",
-          tone: "stable",
-          to: "/pipelines",
-        },
-        {
-          title: "Deployments",
-          label: "Endpoint verification",
-          value: data ? `${data.routing.primary_util_pct}% primary` : "no signal",
-          detail: "Create endpoints, run same-page tests, inspect logs, and copy code after proof.",
-          tone: "stable",
-          to: "/deployments",
-        },
-        {
-          title: "Evidence",
-          label: "Audit trail",
-          value: `${fmtNumber(data?.audit_trail.length ?? data?.kpi.audit_entries ?? 0)} records`,
-          detail: "View run evidence, policy results, audit hashes, and export availability by plan.",
-          tone: data?.audit_trail.length ? "stable" : "watch",
-          to: "/compliance",
-        },
-        {
-          title: "Billing",
-          label: "Reserve posture",
-          value: data ? fmtCents(data.spend.spend_cents) : "$0.00",
-          detail: "Track governed usage, reserve impact, plan status, and activation requirements.",
-          tone: "neutral",
-          to: "/billing",
-        },
-      ];
-
+function ScopeGroup({ title, items, active, locked }: { title: string; items: string[]; active?: string; locked?: boolean }) {
   return (
-    <section className="surface-map" aria-label="Institutional product surface map">
-      {surfaces.map((surface) => (
-        <a key={surface.title} href={surface.to} className={cn("surface-node", surface.tone)}>
-          <span>{surface.label}</span>
-          <b>{surface.title}</b>
-          <strong>{surface.value}</strong>
-          <small>{surface.detail}</small>
-        </a>
-      ))}
-    </section>
+    <div className={cn("scope-group", locked && "opacity-55")}>
+      <span>{title}</span>
+      <div>
+        {items.map((item) => (
+          <b key={item} className={cn(item === active && "active")}>{item}</b>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -509,17 +317,15 @@ function SiliconValleyWall({
   pulse,
   state,
   isLoading,
-  isSuperuser,
 }: {
   data?: OverviewPayload;
   pulse: PlatformPulse | null;
   state: InstitutionalState | null;
   isLoading: boolean;
-  isSuperuser: boolean;
 }) {
   return (
     <div className="sv-grid">
-      <InstitutionalStatePanel state={state} data={data} isLoading={isLoading} isSuperuser={isSuperuser} />
+      <InstitutionalStatePanel state={state} data={data} isLoading={isLoading} />
       <StrategicTrajectory data={data} state={state} />
       <AgentAlignment data={data} />
       <InstitutionalEvents data={data} pulse={pulse} isLoading={isLoading} />
@@ -528,7 +334,7 @@ function SiliconValleyWall({
   );
 }
 
-function InstitutionalStatePanel({ state, data, isLoading, isSuperuser }: { state: InstitutionalState | null; data?: OverviewPayload; isLoading: boolean; isSuperuser: boolean }) {
+function InstitutionalStatePanel({ state, data, isLoading }: { state: InstitutionalState | null; data?: OverviewPayload; isLoading: boolean }) {
   const metrics = [
     { label: "System coherence", value: state ? `${state.systemCoherence}%` : "-", icon: BrainCircuit },
     { label: "Convergence pressure", value: state ? `${state.convergencePressure}%` : "-", icon: Split },
@@ -540,15 +346,15 @@ function InstitutionalStatePanel({ state, data, isLoading, isSuperuser }: { stat
 
   return (
     <div className="sv-prime mineral-panel">
-      <PanelChrome label={isSuperuser ? "Institutional state" : "Workspace state"} icon={Landmark} />
+      <PanelChrome label="Institutional state" icon={Landmark} />
       <div className="state-core">
         <div className={cn("state-orbit", state?.tone)}>
           <span />
           <b>{isLoading ? "SYNC" : state?.posture ?? "NO SIGNAL"}</b>
         </div>
         <div>
-          <h3>{isSuperuser ? "Consciousness layer" : "Governed overview"}</h3>
-          <p>{state?.narrative ?? "Waiting for live workspace telemetry."}</p>
+          <h3>Consciousness layer</h3>
+          <p>{state?.narrative ?? "Waiting for live institutional telemetry from the command plane."}</p>
         </div>
       </div>
       <div className="state-matrix">
@@ -639,7 +445,7 @@ function SunnyvaleFloor({ data, state, isLoading }: { data?: OverviewPayload; st
 function ExecutionLanes({ runs, isLoading }: { runs: RecentRun[]; isLoading: boolean }) {
   return (
     <div className="ops-lanes mineral-panel">
-      <PanelChrome label="Active runs and execution traces" icon={Workflow} action={<a href="/playground">Open Playground <ArrowRight className="h-3 w-3" /></a>} />
+      <PanelChrome label="Active runs and execution traces" icon={Workflow} action={<a href="#/playground">Open Playground <ArrowRight className="h-3 w-3" /></a>} />
       <div className="trace-table">
         {runs.slice(0, 7).map((run) => (
           <div key={run.id} className="trace-row">

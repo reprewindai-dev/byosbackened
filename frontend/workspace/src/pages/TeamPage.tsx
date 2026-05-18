@@ -1,5 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -15,7 +14,6 @@ import {
 import { api } from "@/lib/api";
 import { cn, relativeTime } from "@/lib/cn";
 import { actionUnavailableMessage, isRouteUnavailable } from "@/lib/errors";
-import { ProofStrip, RunStatePanel, type FlowStatus } from "@/components/workspace/FlowPrimitives";
 import { useAuthStore } from "@/store/auth-store";
 
 interface TeamUser {
@@ -44,18 +42,6 @@ interface MfaSetup {
   secret: string;
   provisioning_uri: string;
   qr_url: string;
-}
-
-interface MfaEnableResponse {
-  message: string;
-  mfa_enabled: boolean;
-  audit_event: string;
-  backup_codes: string[];
-}
-
-interface MfaRecoveryCodeStatus {
-  backup_codes_remaining: number;
-  backup_codes_total: number;
 }
 
 async function listMembers(): Promise<TeamUser[]> {
@@ -123,7 +109,7 @@ const ROLE_STYLE: Record<string, string> = {
 
 function buildInviteLink(invite: Invite): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "https://veklom.com";
-  return `${origin}/accept-invite?invite_secret=${encodeURIComponent(invite.token ?? "")}`;
+  return `${origin}/workspace-app#/accept-invite?invite_secret=${encodeURIComponent(invite.token ?? "")}`;
 }
 
 async function setupMfa(): Promise<MfaSetup> {
@@ -131,19 +117,13 @@ async function setupMfa(): Promise<MfaSetup> {
   return resp.data;
 }
 
-async function verifyMfa(code: string): Promise<MfaEnableResponse> {
-  const resp = await api.post<MfaEnableResponse>("/auth/mfa/verify", null, { params: { code } });
-  return resp.data;
-}
-
-async function fetchRecoveryCodeStatus(): Promise<MfaRecoveryCodeStatus> {
-  const resp = await api.get<MfaRecoveryCodeStatus>("/auth/mfa/recovery-codes/status");
+async function verifyMfa(code: string): Promise<{ message: string }> {
+  const resp = await api.post<{ message: string }>("/auth/mfa/verify", null, { params: { code } });
   return resp.data;
 }
 
 export function TeamPage() {
   const qc = useQueryClient();
-  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const [showInvite, setShowInvite] = useState(false);
@@ -152,9 +132,6 @@ export function TeamPage() {
   const [inviteRole, setInviteRole] = useState("user");
   const [issuedInvite, setIssuedInvite] = useState<Invite | null>(null);
   const [mfaCode, setMfaCode] = useState("");
-  const [mfaQrFailed, setMfaQrFailed] = useState(false);
-  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
-  const [backupCodesConfirmed, setBackupCodesConfirmed] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -162,12 +139,6 @@ export function TeamPage() {
     queryFn: listMembers,
   });
   const invitesQ = useQuery({ queryKey: ["team-invites"], queryFn: listInvites });
-  const recoveryStatusQ = useQuery({
-    queryKey: ["mfa-recovery-status"],
-    queryFn: fetchRecoveryCodeStatus,
-    enabled: currentUserIsAuthed(user),
-    retry: false,
-  });
   const inviteRouteQ = useQuery({ queryKey: ["team-invite-route"], queryFn: probeInviteRoute, retry: false });
   const inviteRouteUnavailable = inviteRouteQ.data === "unavailable";
 
@@ -196,11 +167,11 @@ export function TeamPage() {
 
   const mfaVerifyMut = useMutation({
     mutationFn: verifyMfa,
-    onSuccess: (data) => {
+    onSuccess: () => {
       if (user) setUser({ ...user, mfa_enabled: true });
       qc.invalidateQueries({ queryKey: ["team-members"] });
-      qc.invalidateQueries({ queryKey: ["mfa-recovery-status"] });
-      setBackupCodes(data.backup_codes);
+      setShowMfa(false);
+      setMfaCode("");
     },
   });
 
@@ -223,17 +194,6 @@ export function TeamPage() {
   const pendingInvites = (invitesQ.data ?? []).filter((i) => i.status === "pending");
   const currentMember = (data ?? []).find((member) => member.id === user?.id || member.email === user?.email);
   const currentMfaEnabled = currentMember?.mfa_enabled ?? user?.mfa_enabled ?? false;
-  const teamFlowStatus: FlowStatus = inviteMut.isPending || revokeMut.isPending || mfaSetupMut.isPending || mfaVerifyMut.isPending
-    ? "running"
-    : inviteMut.isError || revokeMut.isError || mfaSetupMut.isError || mfaVerifyMut.isError || (isError && !adminOnly)
-      ? "failed"
-      : inviteRouteUnavailable
-        ? "unavailable"
-        : issuedInvite || inviteMut.isSuccess || mfaVerifyMut.isSuccess
-          ? "succeeded"
-          : "idle";
-  const teamFlowError = inviteMut.error || revokeMut.error || mfaSetupMut.error || mfaVerifyMut.error || (!adminOnly ? error : null);
-  const mfaGuardRedirected = Boolean((location.state as { mfaRequired?: boolean } | null)?.mfaRequired);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
@@ -260,7 +220,6 @@ export function TeamPage() {
             <button
               className="v-btn-ghost"
               onClick={() => {
-                setMfaQrFailed(false);
                 setShowMfa(true);
                 mfaSetupMut.mutate();
               }}
@@ -274,104 +233,24 @@ export function TeamPage() {
         </div>
       </header>
 
-      <RunStatePanel
-        eyebrow="Team loop"
-        title="Invite, assign role, enforce MFA, and keep an audit trail"
-        status={teamFlowStatus}
-        summary="Team actions stay on this page: load members, create an invite, copy the one-time link, revoke if needed, and prove MFA posture from live auth routes."
-        steps={[
-          {
-            label: "Member directory",
-            status: isLoading || invitesQ.isLoading ? "running" : isError && !adminOnly ? "failed" : "succeeded",
-            detail: adminOnly ? "current role cannot enumerate members" : "/workspace/members",
-          },
-          {
-            label: "Invite member",
-            status: inviteMut.isPending ? "running" : inviteMut.isError ? "failed" : issuedInvite || inviteMut.isSuccess ? "succeeded" : "idle",
-            detail: inviteRouteUnavailable ? "invite route unavailable" : pendingInvites.length ? `${pendingInvites.length} pending` : "ready",
-          },
-          {
-            label: "MFA setup",
-            status: mfaSetupMut.isPending || mfaVerifyMut.isPending ? "running" : mfaSetupMut.isError || mfaVerifyMut.isError ? "failed" : currentMfaEnabled ? "succeeded" : "idle",
-            detail: currentMfaEnabled
-              ? `${recoveryStatusQ.data?.backup_codes_remaining ?? 0} backup codes remaining`
-              : "TOTP not enabled",
-          },
-          {
-            label: "Audit posture",
-            status: data || issuedInvite || pendingInvites.length ? "succeeded" : "idle",
-            detail: "member, invite, and auth state are backend-sourced",
-          },
-        ]}
-        metrics={[
-          { label: "members", value: String(stats.total) },
-          { label: "pending", value: String(pendingInvites.length) },
-          { label: "MFA", value: `${stats.mfa} / ${stats.total}` },
-          { label: "Backup codes", value: recoveryStatusQ.data ? `${recoveryStatusQ.data.backup_codes_remaining} left` : "pending" },
-          { label: "role", value: currentMember?.role ?? user?.role ?? "unknown" },
-        ]}
-        error={teamFlowError}
-        actions={[
-          { label: "Invite member", onClick: () => setShowInvite(true), disabled: inviteRouteUnavailable, primary: true },
-          {
-            label: currentMfaEnabled ? "MFA enabled" : "Set up MFA",
-          onClick: () => {
-            setMfaQrFailed(false);
-            setShowMfa(true);
-            mfaSetupMut.mutate();
-          },
-            disabled: currentMfaEnabled || mfaSetupMut.isPending,
-          },
-          { label: "Refresh team", onClick: () => void refetch(), disabled: isLoading },
-          { label: "View evidence", href: "/compliance" },
-        ]}
-      />
-
-      <ProofStrip
-        items={[
-          { label: "Members source", value: adminOnly ? "/auth/me fallback" : "/workspace/members" },
-          { label: "Invite source", value: inviteRouteUnavailable ? "unavailable" : "/workspace/members/invites" },
-          { label: "MFA source", value: "/auth/mfa/setup + verify" },
-          { label: "Latest proof", value: issuedInvite ? `invite ${issuedInvite.status}` : currentMfaEnabled ? `${recoveryStatusQ.data?.backup_codes_remaining ?? 0} backup codes` : "awaiting action" },
-        ]}
-      />
-
       {!currentMfaEnabled && (
         <div className="v-card flex items-start gap-3 border-brass/40 bg-brass/5 p-4 text-sm text-brass-2">
           <ShieldX className="mt-0.5 h-4 w-4" />
           <div className="flex-1">
-            <div className="font-semibold">
-              {mfaGuardRedirected ? "Sensitive workspace actions require MFA" : "MFA is off for the signed-in account"}
-            </div>
+            <div className="font-semibold">MFA is off for the signed-in account</div>
             <div className="mt-0.5 text-xs text-bone-2">
-              {mfaGuardRedirected
-                ? "Command Center, Vault, Billing, and Settings are gated until MFA is re-enabled. Finish setup here, save your backup codes, and then return."
-                : "Enable TOTP before showing regulated buyers this workspace. The setup flow writes to the live auth backend."}
+              Enable TOTP before showing regulated buyers this workspace. The setup flow writes to the live auth backend.
             </div>
           </div>
           <button
             className="v-btn-ghost"
             onClick={() => {
-              setMfaQrFailed(false);
-              setBackupCodes(null);
-              setBackupCodesConfirmed(false);
               setShowMfa(true);
               mfaSetupMut.mutate();
             }}
           >
             Set up now
           </button>
-        </div>
-      )}
-      {currentMfaEnabled && (recoveryStatusQ.data?.backup_codes_remaining ?? 0) === 0 && (
-        <div className="v-card flex items-start gap-3 border-brass/40 bg-brass/5 p-4 text-sm text-brass-2">
-          <ShieldX className="mt-0.5 h-4 w-4" />
-          <div className="flex-1">
-            <div className="font-semibold">Backup code inventory is depleted</div>
-            <div className="mt-0.5 text-xs text-bone-2">
-              Regenerate MFA backup codes before relying on this workspace for operator access.
-            </div>
-          </div>
         </div>
       )}
 
@@ -546,8 +425,6 @@ export function TeamPage() {
                 onClick={() => {
                   setShowMfa(false);
                   setMfaCode("");
-                  setBackupCodes(null);
-                  setBackupCodesConfirmed(false);
                 }}
               >
                 <X className="h-4 w-4" />
@@ -559,25 +436,9 @@ export function TeamPage() {
             )}
             {mfaSetupMut.data && (
               <div className="space-y-4">
-                {!backupCodes && (
-                  <div className="rounded-md border border-brass/40 bg-brass/5 p-3 text-[12px] text-brass-2">
-                    Save your backup codes after verification. If you lose your authenticator and do not have backup codes, you may lose access.
-                  </div>
-                )}
                 <div className="flex flex-col gap-4 md:flex-row">
-                  <div className="grid h-44 w-44 place-items-center rounded-md border border-rule bg-white p-2 text-center">
-                    {mfaQrFailed ? (
-                      <div className="px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
-                        QR unavailable. Use manual secret.
-                      </div>
-                    ) : (
-                      <img
-                        src={mfaSetupMut.data.qr_url}
-                        alt="MFA QR code"
-                        className="h-40 w-40"
-                        onError={() => setMfaQrFailed(true)}
-                      />
-                    )}
+                  <div className="rounded-md border border-rule bg-white p-2">
+                    <img src={mfaSetupMut.data.qr_url} alt="MFA QR code" className="h-40 w-40" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="v-label">Manual secret</div>
@@ -605,57 +466,18 @@ export function TeamPage() {
                 {mfaVerifyMut.isError && (
                   <div className="text-[12px] text-crimson">{actionUnavailableMessage(mfaVerifyMut.error, "MFA verification")}</div>
                 )}
-                {backupCodes ? (
-                  <div className="space-y-3 rounded-md border border-rule bg-ink-1/70 p-3">
-                    <div className="font-semibold text-bone">Backup codes</div>
-                    <div className="grid grid-cols-2 gap-2 font-mono text-[12px] text-bone">
-                      {backupCodes.map((code) => (
-                        <div key={code} className="rounded border border-rule bg-ink px-2 py-1">{code}</div>
-                      ))}
-                    </div>
-                    <label className="flex items-start gap-2 text-[12px] text-bone-2">
-                      <input
-                        type="checkbox"
-                        checked={backupCodesConfirmed}
-                        onChange={(event) => setBackupCodesConfirmed(event.target.checked)}
-                      />
-                      <span>I saved these backup codes in a safe place.</span>
-                    </label>
-                    <div className="flex justify-end gap-2">
-                      <button
-                        className="v-btn-ghost"
-                        onClick={() => navigator.clipboard?.writeText(backupCodes.join("\n"))}
-                      >
-                        <Copy className="h-3.5 w-3.5" /> Copy codes
-                      </button>
-                      <button
-                        className="v-btn-primary"
-                        disabled={!backupCodesConfirmed}
-                        onClick={() => {
-                          setShowMfa(false);
-                          setMfaCode("");
-                          setBackupCodes(null);
-                          setBackupCodesConfirmed(false);
-                        }}
-                      >
-                        Done
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex justify-end gap-2">
-                    <button className="v-btn-ghost" onClick={() => setShowMfa(false)}>
-                      Cancel
-                    </button>
-                    <button
-                      className="v-btn-primary"
-                      disabled={mfaCode.length !== 6 || mfaVerifyMut.isPending}
-                      onClick={() => mfaVerifyMut.mutate(mfaCode)}
-                    >
-                      {mfaVerifyMut.isPending ? "Verifying..." : "Enable MFA"}
-                    </button>
-                  </div>
-                )}
+                <div className="flex justify-end gap-2">
+                  <button className="v-btn-ghost" onClick={() => setShowMfa(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    className="v-btn-primary"
+                    disabled={mfaCode.length !== 6 || mfaVerifyMut.isPending}
+                    onClick={() => mfaVerifyMut.mutate(mfaCode)}
+                  >
+                    {mfaVerifyMut.isPending ? "Verifying..." : "Enable MFA"}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -778,7 +600,7 @@ export function TeamPage() {
   );
 }
 
-function Kpi({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="v-card p-4">
       <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
@@ -788,8 +610,4 @@ function Kpi({ icon, label, value }: { icon: ReactNode; label: string; value: st
       <div className="mt-1.5 text-xl font-semibold text-bone">{value}</div>
     </div>
   );
-}
-
-function currentUserIsAuthed(user: ReturnType<typeof useAuthStore.getState>["user"]) {
-  return Boolean(user?.id);
 }

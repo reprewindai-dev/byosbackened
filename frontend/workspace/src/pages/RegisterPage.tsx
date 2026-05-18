@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Loader2, ShieldCheck } from "lucide-react";
-import { beginGithubLogin, register } from "@/lib/auth";
+import { register } from "@/lib/auth";
 import { useAuthStore } from "@/store/auth-store";
 
 export function RegisterPage() {
@@ -10,9 +10,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
-  const [industry, setIndustry] = useState("generic");
   const [submitting, setSubmitting] = useState(false);
-  const [githubSubmitting, setGithubSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -25,17 +23,7 @@ export function RegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const params = new URLSearchParams(window.location.search);
-      await register({
-        email,
-        password,
-        full_name: name || undefined,
-        workspace_name: workspaceName || undefined,
-        signup_type: "workspace_register",
-        industry,
-        utm_source: params.get("utm_source") || undefined,
-        utm_campaign: params.get("utm_campaign") || undefined,
-      });
+      await register({ email, password, name: name || undefined, workspace_name: workspaceName || undefined });
       navigate("/overview", { replace: true });
     } catch (err: unknown) {
       const detail =
@@ -45,23 +33,6 @@ export function RegisterPage() {
       setError(typeof detail === "string" ? detail : "Registration failed");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function onGithubSignup() {
-    setError(null);
-    setGithubSubmitting(true);
-    try {
-      const payload = await beginGithubLogin();
-      window.location.href = payload.auth_url;
-    } catch (err: unknown) {
-      const detail =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-        (err as Error)?.message ??
-        "GitHub sign-in unavailable";
-      setError(typeof detail === "string" ? detail : "GitHub sign-in unavailable");
-    } finally {
-      setGithubSubmitting(false);
     }
   }
 
@@ -103,23 +74,6 @@ export function RegisterPage() {
             />
           </div>
           <div className="mb-4">
-            <label className="v-label" htmlFor="reg-industry">What kind of team are you?</label>
-            <select
-              id="reg-industry"
-              value={industry}
-              onChange={(e) => setIndustry(e.target.value)}
-              className="v-input"
-            >
-              <option value="banking_fintech">Bank / fintech</option>
-              <option value="healthcare_hospital">Hospital / healthcare</option>
-              <option value="insurance">Insurance</option>
-              <option value="legal_compliance">Legal / compliance</option>
-              <option value="government_public_sector">Government / public sector</option>
-              <option value="enterprise_operations">Enterprise operations</option>
-              <option value="generic">Other</option>
-            </select>
-          </div>
-          <div className="mb-4">
             <label className="v-label" htmlFor="reg-email">Work email</label>
             <input
               id="reg-email"
@@ -156,11 +110,6 @@ export function RegisterPage() {
           <button type="submit" disabled={submitting} className="v-btn-primary w-full">
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {submitting ? "Creating workspace…" : "Create workspace"}
-          </button>
-
-          <button type="button" disabled={githubSubmitting} className="v-btn-ghost mt-3 w-full justify-center" onClick={onGithubSignup}>
-            {githubSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {githubSubmitting ? "Redirecting to GitHub…" : "Continue with GitHub"}
           </button>
 
           <div className="mt-4 text-center font-mono text-[11px] text-muted">

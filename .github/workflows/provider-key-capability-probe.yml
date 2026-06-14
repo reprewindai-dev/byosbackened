@@ -73,7 +73,13 @@ jobs:
           if [ -n "$EXISTING" ]; then
             gh issue comment --repo "$GITHUB_REPOSITORY" "$EXISTING" --body-file provider-key-capability-report.md
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" \
-              --title "$TITLE" \
-              --body-file provider-key-capability-report.md
+            # Prevent duplicate issues from cron spam
+            ISSUE_COUNT=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "in:title \"$TITLE\" is:open" --json number | jq length)
+            if [ "$ISSUE_COUNT" -eq 0 ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" \
+                --title "$TITLE" \
+                --body-file provider-key-capability-report.md
+            else
+              echo "An open issue already exists for \"$TITLE\", skipping."
+            fi
           fi

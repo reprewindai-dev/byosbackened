@@ -48,6 +48,12 @@ jobs:
           Impact: backend operator watch detected critical pressure or could not run.
           Action: Check the workflow log, verify INTERNAL_OPERATOR_TOKEN exists, then check /api/v1/internal/operators/digest and backend alerts.
           EOF
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "[OPS] Operator watch requires attention" \
-            --body-file operator-watch-incident.md
+          # Prevent duplicate issues from cron spam
+          ISSUE_COUNT=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "in:title \"[OPS] Operator watch requires attention\" is:open" --json number | jq length)
+          if [ "$ISSUE_COUNT" -eq 0 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "[OPS] Operator watch requires attention" \
+              --body-file operator-watch-incident.md
+          else
+            echo "An open issue already exists for \"[OPS] Operator watch requires attention\", skipping."
+          fi

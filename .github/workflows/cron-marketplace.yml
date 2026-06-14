@@ -47,6 +47,12 @@ jobs:
           Commit: $GITHUB_SHA
           Impact: marketplace automation may not classify/validate queued listings until this is resolved.
           EOF
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "[OPS] Marketplace automation cron failed" \
-            --body-file incident.md
+          # Prevent duplicate issues from cron spam
+          ISSUE_COUNT=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "in:title \"[OPS] Marketplace automation cron failed\" is:open" --json number | jq length)
+          if [ "$ISSUE_COUNT" -eq 0 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "[OPS] Marketplace automation cron failed" \
+              --body-file incident.md
+          else
+            echo "An open issue already exists for \"[OPS] Marketplace automation cron failed\", skipping."
+          fi
